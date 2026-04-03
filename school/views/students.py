@@ -1,0 +1,215 @@
+"""Student roster, portal account setup, and exports (administrators)."""
+
+import csv
+
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.db import transaction
+from django.db.models import Q
+from django.http import Http404, HttpResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse_lazy
+from django.views.generic import CreateView, DeleteView, DetailView, ListView, UpdateView
+
+from ..academic import student_transcript
+from ..forms import StudentAdminCreateForm, StudentForm, StudentPortalAccountForm
+from ..models import AcademicTerm, Student, User
+from .access import ensure_staff_not_student
+from .mixins import AdminMixin
+
+
+@login_required
+def student_portal_setup(request, pk):
+    if not request.user.is_school_admin:
+        raise Http404()
+    student = get_object_or_404(Student, pk=pk)
+    if request.method == 'POST' and request.POST.get('action') == 'disable_portal':
+        if student.user_id:
+            user_obj = student.user
+            student.user = None
+            student.save(update_fields=['user'])
+            user_obj.delete()
+            messages.success(request, 'Student portal access removed.')
+        return redirect('school:student_detail', pk=pk)
+    if student.user_id:
+        return render(
+            request,
+            'school/student_portal_setup.html',
+            {'student': student, 'has_portal': True},
+        )
+    if request.method == 'POST':
+        form = StudentPortalAccountForm(request.POST)
+        if form.is_valid():
+            d = form.cleaned_data
+            portal_user = User.objects.create_user(
+                username=d['username'],
+                password=d['password1'],
+                first_name=student.first_name,
+                last_name=student.last_name,
+                email=student.email or '',
+                role=User.Role.STUDENT,
+                is_staff=False,
+            )
+            student.user = portal_user
+            student.save(update_fields=['user'])
+            messages.success(
+                request,
+                'This student can now sign in with the username and password you set.',
+            )
+            return redirect('school:student_detail', pk=pk)
+    else:
+        form = StudentPortalAccountForm()
+    return render(
+        request,
+        'school/student_portal_setup.html',
+        {'student': student, 'has_portal': False, 'form': form},
+    )
+
+
+class StudentListView(AdminMixin, ListView):
+    model = Student
+    template_name = 'school/student_list.html'
+    context_object_name = 'students'
+    paginate_by = 25
+
+    def get_queryset(self):
+        q = self.request.GET.get('q', '').strip()
+        qs = Student.objects.all()
+        if q:
+            qs = qs.filter(
+                Q(first_name__icontains=q)
+                | Q(last_name__icontains=q)
+                | Q(student_id__icontains=q)
+                | Q(email__icontains=q)
+            )
+        return qs
+
+
+class StudentDetailView(AdminMixin, DetailView):
+    model = Student
+    template_name = 'school/student_detail.html'
+    context_object_name = 'student'
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx['enrollments'] = (
+            self.object.enrollments.select_related('section', 'section__subject', 'section__teacher__user')
+        )
+        ctx['discipline_records'] = self.object.discipline_records.select_related(
+            'related_section', 'recorded_by'
+        )[:12]
+        ctx['open_incident_count'] = self.object.discipline_records.filter(resolved=False).count()
+        ctx['student_groups'] = (
+            self.object.student_groups.select_related('group_type')
+            .order_by('school_year', 'group_type__sort_order', 'name')
+        )
+        return ctx
+
+
+class StudentTranscriptView(AdminMixin, DetailView):
+    model = Student
+    template_name = 'school/student_transcript.html'
+    context_object_name = 'student'
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        term = None
+        term_pk = self.request.GET.get('term')
+        if term_pk:
+            term = get_object_or_404(AcademicTerm, pk=term_pk)
+        summaries, overall = student_transcript(self.object, term=term, student_view=False)
+        ctx['course_summaries'] = summaries
+        ctx['overall_avg'] = overall
+        ctx['term_filter'] = term
+        ctx['all_terms'] = AcademicTerm.objects.all().order_by('-school_year', 'sort_order', '-starts_on')
+        ctx['student_transcript_portal'] = False
+        return ctx
+
+
+class StudentCreateView(AdminMixin, CreateView):
+    model = Student
+    form_class = StudentAdminCreateForm
+    template_name = 'school/student_form.html'
+    success_url = reverse_lazy('school:student_list')
+
+    def form_valid(self, form):
+        d = form.cleaned_data
+        with transaction.atomic():
+            student = form.save(commit=False)
+            portal_user = User.objects.create_user(
+                username=d['portal_username'],
+                password=d['password1'],
+                email=student.email or '',
+                first_name=student.first_name,
+                last_name=student.last_name,
+                role=User.Role.STUDENT,
+                is_staff=False,
+            )
+            student.user = portal_user
+            student.save()
+        messages.success(
+            self.request,
+            'Student saved. They can sign in with the portal username and password you set.',
+        )
+        return redirect(self.success_url)
+
+
+class StudentUpdateView(AdminMixin, UpdateView):
+    model = Student
+    form_class = StudentForm
+    template_name = 'school/student_form.html'
+    success_url = reverse_lazy('school:student_list')
+
+
+class StudentDeleteView(AdminMixin, DeleteView):
+    model = Student
+    template_name = 'school/student_confirm_delete.html'
+    success_url = reverse_lazy('school:student_list')
+
+
+@login_required
+def student_list_csv(request):
+    ensure_staff_not_student(request)
+    if not request.user.is_school_admin:
+        raise Http404()
+    q = request.GET.get('q', '').strip()
+    qs = Student.objects.all().order_by('last_name', 'first_name')
+    if q:
+        qs = qs.filter(
+            Q(first_name__icontains=q)
+            | Q(last_name__icontains=q)
+            | Q(student_id__icontains=q)
+            | Q(email__icontains=q)
+        )
+    response = HttpResponse(content_type='text/csv; charset=utf-8')
+    response['Content-Disposition'] = 'attachment; filename="students.csv"'
+    response.write('\ufeff')
+    writer = csv.writer(response)
+    writer.writerow(
+        [
+            'student_id',
+            'last_name',
+            'first_name',
+            'grade_level',
+            'email',
+            'date_of_birth',
+            'enrollment_date',
+            'guardian_name',
+            'guardian_phone',
+        ]
+    )
+    for s in qs:
+        writer.writerow(
+            [
+                s.student_id,
+                s.last_name,
+                s.first_name,
+                s.get_grade_level_display(),
+                s.email,
+                s.date_of_birth or '',
+                s.enrollment_date or '',
+                s.guardian_name,
+                s.guardian_phone,
+            ]
+        )
+    return response
