@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Subjects · Riverside High{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <div>
+        <h1 class="text-3xl font-bold text-slate-900">Subjects</h1>
+        <p class="text-slate-600">Course catalog</p>
+    </div>
+    {% if user.is_school_admin %}
+    <a href="{% url 'school:subject_add' %}" class="rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-teal-700">Add subject</a>
+    {% endif %}
+</div>
+
+<ul class="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white shadow-sm">
+    {% for s in subjects %}
+    <li class="flex flex-wrap items-center justify-between gap-2 px-4 py-3 hover:bg-slate-50">
+        <div>
+            <a href="{{ s.get_absolute_url }}" class="font-medium text-teal-700 hover:underline">{{ s.code }}</a>
+            <span class="text-slate-900"> — {{ s.name }}</span>
+        </div>
+        {% if user.is_school_admin %}
+        <div class="flex gap-2 text-sm">
+            <a href="{% url 'school:subject_edit' s.pk %}" class="text-teal-600 hover:underline">Edit</a>
+            <a href="{% url 'school:subject_delete' s.pk %}" class="text-red-600 hover:underline">Delete</a>
+        </div>
+        {% endif %}
+    </li>
+    {% empty %}
+    <li class="px-4 py-8 text-center text-slate-500">No subjects defined.</li>
+    {% endfor %}
+</ul>
+{% endblock %}

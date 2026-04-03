@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}{{ teacher }} · Teachers{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-start justify-between gap-4">
+    <div>
+        <h1 class="text-3xl font-bold text-slate-900">{{ teacher }}</h1>
+        <p class="text-slate-600">{{ teacher.employee_id }}{% if teacher.department %} · {{ teacher.department }}{% endif %}</p>
+    </div>
+    <div class="flex flex-wrap gap-2">
+        <a href="{% url 'school:admin_set_password' teacher.user_id %}?next={{ teacher.get_absolute_url|urlencode }}" class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Reset password</a>
+        <a href="{% url 'school:teacher_edit' teacher.pk %}" class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Edit</a>
+    </div>
+</div>
+
+<div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+    <h2 class="text-sm font-semibold uppercase tracking-wide text-slate-500">Assigned classes</h2>
+    <ul class="mt-3 divide-y divide-slate-100">
+        {% for s in sections %}
+        <li class="py-2 flex flex-wrap justify-between gap-2">
+            <a href="{{ s.get_absolute_url }}" class="font-medium text-teal-700 hover:underline">{{ s.name }}</a>
+            <span class="text-sm text-slate-500">{{ s.school_year }}</span>
+        </li>
+        {% empty %}
+        <li class="py-4 text-slate-500">No sections assigned.</li>
+        {% endfor %}
+    </ul>
+</div>
+{% endblock %}

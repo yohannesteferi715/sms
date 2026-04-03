@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Delete student group{% endblock %}
+{% block content %}
+<h1 class="mb-4 text-2xl font-bold text-slate-900">Delete student group</h1>
+<p class="text-slate-600">Remove <strong>{{ object.name }}</strong> ({{ object.group_type.name }}, {{ object.school_year }})? Member enrollments in this group will be cleared.</p>
+<form method="post" class="mt-6 flex gap-2">
+    {% csrf_token %}
+    <button type="submit" class="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700">Delete</button>
+    <a href="{% url 'school:student_group_list' %}" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Cancel</a>
+</form>
+{% endblock %}

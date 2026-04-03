@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Student groups{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <div>
+        <h1 class="text-3xl font-bold text-slate-900">Student groups</h1>
+        <p class="text-slate-600">Cohorts by type and school year (use <a href="{% url 'school:student_group_type_list' %}" class="text-teal-600 hover:underline">group types</a> to manage categories)</p>
+    </div>
+    <a href="{% url 'school:student_group_add' %}" class="rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-teal-700">Add group</a>
+</div>
+
+<div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+    <table class="min-w-full text-left text-sm">
+        <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+            <tr>
+                <th class="px-4 py-3">Group</th>
+                <th class="px-4 py-3">Type</th>
+                <th class="px-4 py-3">School year</th>
+                <th class="px-4 py-3">Members</th>
+                <th class="px-4 py-3"></th>
+            </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+            {% for g in groups %}
+            <tr class="hover:bg-slate-50">
+                <td class="px-4 py-3 font-medium text-slate-900">
+                    <a href="{% url 'school:student_group_detail' g.pk %}" class="text-teal-700 hover:underline">{{ g.name }}</a>
+                </td>
+                <td class="px-4 py-3">{{ g.group_type.name }}</td>
+                <td class="px-4 py-3">{{ g.school_year }}</td>
+                <td class="px-4 py-3">{{ g.member_count }}</td>
+                <td class="px-4 py-3 text-right text-sm">
+                    <a href="{% url 'school:student_group_edit' g.pk %}" class="text-teal-600 hover:underline">Edit</a>
+                    ·
+                    <a href="{% url 'school:student_group_delete' g.pk %}" class="text-red-600 hover:underline">Delete</a>
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5" class="px-4 py-8 text-center text-slate-500">No student groups yet.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

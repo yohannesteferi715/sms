@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}{{ incident.title }}{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-start justify-between gap-4">
+    <div>
+        <h1 class="text-3xl font-bold text-slate-900">{{ incident.title }}</h1>
+        <p class="mt-1 text-slate-600">{{ incident.occurred_on }} · {{ incident.get_category_display }} · {{ incident.get_severity_display }}</p>
+    </div>
+    <a href="{% url 'school:incident_edit' incident.pk %}" class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Edit</a>
+</div>
+
+<div class="grid gap-6 lg:grid-cols-2">
+    <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <h2 class="text-sm font-semibold uppercase tracking-wide text-slate-500">Student</h2>
+        <p class="mt-2"><a href="{{ incident.student.get_absolute_url }}" class="text-lg font-medium text-teal-700 hover:underline">{{ incident.student.full_name }}</a></p>
+        <p class="text-sm text-slate-500">{{ incident.student.student_id }}</p>
+        {% if incident.related_section %}
+        <p class="mt-3 text-sm text-slate-600">Related class: <a href="{{ incident.related_section.get_absolute_url }}" class="text-teal-600 hover:underline">{{ incident.related_section.name }}</a></p>
+        {% endif %}
+    </div>
+    <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <h2 class="text-sm font-semibold uppercase tracking-wide text-slate-500">Case status</h2>
+        <p class="mt-2">{% if incident.resolved %}<span class="font-medium text-emerald-700">Resolved</span>{% else %}<span class="font-medium text-amber-700">Open</span>{% endif %}</p>
+        <p class="mt-2 text-sm text-slate-500">Recorded by {{ incident.recorded_by.get_full_name|default:incident.recorded_by.username }} · {{ incident.created_at|date:"M j, Y" }}</p>
+    </div>
+    <div class="lg:col-span-2 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <h2 class="text-sm font-semibold uppercase tracking-wide text-slate-500">Narrative</h2>
+        <p class="mt-3 whitespace-pre-wrap text-slate-700">{{ incident.narrative }}</p>
+    </div>
+    {% if incident.action_taken %}
+    <div class="lg:col-span-2 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <h2 class="text-sm font-semibold uppercase tracking-wide text-slate-500">Action taken</h2>
+        <p class="mt-3 whitespace-pre-wrap text-slate-700">{{ incident.action_taken }}</p>
+    </div>
+    {% endif %}
+</div>
+
+<p class="mt-6"><a href="{% url 'school:incident_list' %}" class="text-sm text-teal-600 hover:underline">← All incidents</a></p>
+{% endblock %}

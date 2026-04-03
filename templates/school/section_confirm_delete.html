@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Delete section{% endblock %}
+{% block content %}
+<h1 class="mb-4 text-2xl font-bold text-slate-900">Delete class section</h1>
+<p class="text-slate-600">Remove <strong>{{ object.name }}</strong>? All enrollments, grades, and attendance for this section will be deleted.</p>
+<form method="post" class="mt-6 flex gap-2">
+    {% csrf_token %}
+    <button type="submit" class="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700">Delete</button>
+    <a href="{% url 'school:section_detail' object.pk %}" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Cancel</a>
+</form>
+{% endblock %}

@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}{{ section.name }} · My classes{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-start justify-between gap-4">
+    <div>
+        <h1 class="text-3xl font-bold text-slate-900">{{ section.name }}</h1>
+        <p class="text-slate-600">{{ section.subject.name }} · {{ section.teacher }}{% if section.homeroom_section %} · Class {{ section.homeroom_section }}{% endif %}{% if section.room %} · Room {{ section.room }}{% endif %}</p>
+    </div>
+    <a href="{% url 'school:my_dashboard' %}" class="text-sm text-teal-600 hover:underline">← My portal</a>
+</div>
+
+{% for block in assignments_by_type %}
+<div class="mb-10 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+    <div class="border-b border-slate-100 bg-slate-50 px-4 py-3">
+        <h2 class="text-sm font-semibold uppercase tracking-wide text-slate-600">{{ block.assessment_type.name }}</h2>
+        <p class="mt-1 text-xs text-slate-500">Your results for this assessment type (assignments, quizzes, finals, etc.). “Pending” means your teacher has not published scores yet.</p>
+    </div>
+    <table class="min-w-full text-left text-sm">
+        <thead class="text-xs font-semibold uppercase text-slate-500">
+            <tr>
+                <th class="px-4 py-3">Title</th>
+                <th class="px-4 py-3">Due</th>
+                <th class="px-4 py-3">Materials</th>
+                <th class="px-4 py-3">Your score</th>
+                <th class="px-4 py-3 min-w-[12rem]">Teacher feedback</th>
+                <th class="px-4 py-3 min-w-[14rem]">Your response &amp; note</th>
+            </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+            {% for row in block.rows %}
+            {% with a=row.assignment g=row.grade %}
+            <tr class="align-top hover:bg-slate-50">
+                <td class="px-4 py-3 font-medium text-slate-900">{{ a.title }}</td>
+                <td class="px-4 py-3 text-slate-500">{{ a.due_date|default:"—" }}</td>
+                <td class="px-4 py-3">
+                    {% if a.handout %}
+                    <a href="{{ a.handout.url }}" class="text-teal-600 hover:underline">Download</a>
+                    {% else %}
+                    <span class="text-slate-400">—</span>
+                    {% endif %}
+                </td>
+                <td class="px-4 py-3">
+                    {% if not g %}
+                    <span class="text-slate-400">—</span>
+                    {% elif g.points == None %}
+                    <span class="text-slate-400">Not graded</span>
+                    {% elif not a.grades_published %}
+                    <span class="rounded bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">Pending</span>
+                    {% else %}
+                    <span class="font-mono font-medium text-teal-800">{{ g.points }} / {{ a.max_points }}</span>
+                    {% endif %}
+                </td>
+                <td class="px-4 py-3 text-sm text-slate-600">
+                    {% if g and a.grades_published and g.comment %}{{ g.comment }}{% else %}—{% endif %}
+                </td>
+                <td class="px-4 py-3">
+                    {% if g and a.grades_published and g.points is not None %}
+                    {% include "partials/student_grade_response_form.html" with grade=g assignment=a %}
+                    {% else %}
+                    <span class="text-xs text-slate-400">Accept/reject and notes appear when your teacher publishes this mark.</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endwith %}
+            {% empty %}
+            <tr><td colspan="6" class="px-4 py-6 text-center text-slate-500">No items in this category yet.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% empty %}
+<div class="mb-10 rounded-xl border border-slate-200 bg-white p-8 text-center text-slate-500 shadow-sm">No assignments posted yet.</div>
+{% endfor %}
+
+<div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+    <h2 class="text-lg font-semibold text-slate-900">Your attendance (recent)</h2>
+    <ul class="mt-3 max-h-80 divide-y divide-slate-100 overflow-y-auto text-sm">
+        {% for r in attendance %}
+        <li class="flex justify-between py-2">
+            <span class="text-slate-600">{{ r.date }}</span>
+            <span class="font-medium {% if r.status == 'A' %}text-red-700{% elif r.status == 'T' %}text-amber-700{% else %}text-slate-800{% endif %}">{{ r.get_status_display }}</span>
+        </li>
+        {% empty %}
+        <li class="py-4 text-slate-500">No attendance recorded yet.</li>
+        {% endfor %}
+    </ul>
+</div>
+{% endblock %}

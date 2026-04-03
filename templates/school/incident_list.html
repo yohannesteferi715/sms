@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Incidents{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <div>
+        <h1 class="text-3xl font-bold text-slate-900">Discipline &amp; incidents</h1>
+        <p class="text-slate-600">Behavior and conduct records</p>
+    </div>
+    <a href="{% url 'school:incident_add' %}" class="rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-teal-700">Record incident</a>
+</div>
+
+<form method="get" class="mb-4 flex flex-wrap items-end gap-3">
+    <div>
+        <label class="mb-1 block text-xs font-medium text-slate-500">Search</label>
+        <input type="search" name="q" value="{{ request.GET.q }}" placeholder="Student or title…" class="rounded-lg border border-slate-300 px-3 py-2 text-sm shadow-sm">
+    </div>
+    <div>
+        <label class="mb-1 block text-xs font-medium text-slate-500">Status</label>
+        <select name="resolved" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+            <option value="">All</option>
+            <option value="0" {% if request.GET.resolved == '0' %}selected{% endif %}>Open</option>
+            <option value="1" {% if request.GET.resolved == '1' %}selected{% endif %}>Resolved</option>
+        </select>
+    </div>
+    <button type="submit" class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium hover:bg-slate-50">Filter</button>
+</form>
+
+<div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+    <table class="min-w-full text-left text-sm">
+        <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+            <tr>
+                <th class="px-4 py-3">Date</th>
+                <th class="px-4 py-3">Student</th>
+                <th class="px-4 py-3">Title</th>
+                <th class="px-4 py-3">Category</th>
+                <th class="px-4 py-3">Severity</th>
+                <th class="px-4 py-3">Status</th>
+            </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+            {% for i in incidents %}
+            <tr class="hover:bg-slate-50">
+                <td class="px-4 py-3 whitespace-nowrap text-slate-600">{{ i.occurred_on }}</td>
+                <td class="px-4 py-3"><a href="{{ i.student.get_absolute_url }}" class="text-teal-700 hover:underline">{{ i.student.full_name }}</a></td>
+                <td class="px-4 py-3"><a href="{{ i.get_absolute_url }}" class="font-medium text-slate-900 hover:text-teal-700">{{ i.title }}</a></td>
+                <td class="px-4 py-3">{{ i.get_category_display }}</td>
+                <td class="px-4 py-3">{{ i.get_severity_display }}</td>
+                <td class="px-4 py-3">{% if i.resolved %}<span class="text-emerald-700">Resolved</span>{% else %}<span class="text-amber-700">Open</span>{% endif %}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="6" class="px-4 py-8 text-center text-slate-500">No incidents match your filters.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% if is_paginated %}
+<nav class="mt-4 flex justify-center gap-2 text-sm">
+    {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}&q={{ request.GET.q }}&resolved={{ request.GET.resolved }}" class="text-teal-600 hover:underline">Previous</a>{% endif %}
+    <span class="text-slate-500">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+    {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}&q={{ request.GET.q }}&resolved={{ request.GET.resolved }}" class="text-teal-600 hover:underline">Next</a>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}

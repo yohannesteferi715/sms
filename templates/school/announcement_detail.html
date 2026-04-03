@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}{{ announcement.title }}{% endblock %}
+{% block content %}
+<article class="max-w-3xl rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+    {% if announcement.pinned %}<p class="mb-2"><span class="rounded bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900">Pinned</span></p>{% endif %}
+    <h1 class="text-3xl font-bold text-slate-900">{{ announcement.title }}</h1>
+    <p class="mt-2 text-sm text-slate-500">{{ announcement.created_at|date:"F j, Y g:i a" }} · {{ announcement.author.get_full_name|default:announcement.author.username }}{% if announcement.visibility == 'admin' %} · Administrators only{% endif %}</p>
+    <div class="mt-6 whitespace-pre-wrap text-slate-700 leading-relaxed">{{ announcement.body }}</div>
+    <p class="mt-8">
+        {% if user.is_student_user %}
+        <a href="{% url 'school:my_dashboard' %}" class="text-sm text-teal-600 hover:underline">← My portal</a>
+        {% else %}
+        <a href="{% url 'school:announcement_list' %}" class="text-sm text-teal-600 hover:underline">← All announcements</a>
+        {% endif %}
+    </p>
+</article>
+{% endblock %}

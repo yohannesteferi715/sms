@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}My portal · Riverside High{% endblock %}
+{% block content %}
+<div class="rh-section-head">
+    <h1 class="rh-page-title">Hello, {{ student.first_name }}</h1>
+    <p class="rh-page-subtitle">{{ student.student_id }} · {{ student.get_grade_level_display }}</p>
+</div>
+
+<div class="grid gap-8 lg:grid-cols-2">
+    <div>
+        <h2 class="text-lg font-semibold text-slate-900">My classes</h2>
+        <ul class="rh-list-panel mt-3">
+            {% for e in enrollments %}
+            <li class="px-4 py-3 transition-colors hover:bg-teal-50/40">
+                <a href="{% url 'school:my_class_detail' e.pk %}" class="font-medium text-teal-700 hover:underline">{{ e.section.name }}</a>
+                <p class="text-sm text-slate-500">{{ e.section.subject.code }} · {{ e.section.teacher }}{% if e.section.room %} · Room {{ e.section.room }}{% endif %}</p>
+            </li>
+            {% empty %}
+            <li class="px-4 py-8 text-center text-slate-500">You are not enrolled in any classes yet.</li>
+            {% endfor %}
+        </ul>
+        <p class="mt-4 flex flex-wrap gap-2">
+            <a href="{% url 'school:my_schedule' %}" class="inline-flex rounded-xl border border-slate-200/90 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 shadow-sm transition hover:border-slate-300 hover:bg-slate-50">My schedule</a>
+            <a href="{% url 'school:my_transcript' %}" class="rh-btn-primary inline-flex">Full transcript</a>
+        </p>
+    </div>
+    <div class="space-y-8">
+    {% if calendar_events %}
+    <div>
+        <h2 class="text-lg font-semibold text-slate-900">School dates</h2>
+        <ul class="rh-list-panel mt-3">
+            {% for ev in calendar_events %}
+            <li class="px-4 py-3">
+                <p class="font-medium text-slate-900">{{ ev.title }}</p>
+                <p class="text-xs text-slate-500">{{ ev.event_date }}</p>
+            </li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+    <div>
+        <h2 class="text-lg font-semibold text-slate-900">School messages</h2>
+        <ul class="rh-list-panel mt-3">
+            {% for a in announcements %}
+            <li class="px-4 py-3 transition-colors hover:bg-teal-50/40">
+                <a href="{{ a.get_absolute_url }}" class="font-medium text-teal-700 hover:underline">{{ a.title }}</a>
+                <p class="text-xs text-slate-500">{{ a.created_at|date:"M j, Y" }}</p>
+            </li>
+            {% empty %}
+            <li class="px-4 py-6 text-center text-sm text-slate-500">No messages right now.</li>
+            {% endfor %}
+        </ul>
+    </div>
+    </div>
+</div>
+
+{% if recent_grades %}
+<div class="mt-10">
+    <h2 class="text-lg font-semibold text-slate-900">Recent published results</h2>
+    <p class="mt-1 text-sm text-slate-600">Accept or reject each mark; your teacher is notified if you reject or if you leave a note when accepting.</p>
+    <div class="rh-card mt-4 overflow-hidden p-0 shadow-md shadow-slate-200/40">
+        <div class="overflow-x-auto">
+        <table class="min-w-full text-left text-sm">
+            <thead class="bg-gradient-to-b from-slate-50 to-slate-100/80 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                <tr>
+                    <th class="px-4 py-3">Class</th>
+                    <th class="px-4 py-3">Assignment</th>
+                    <th class="px-4 py-3">Score</th>
+                    <th class="px-4 py-3">Teacher note</th>
+                    <th class="min-w-[14rem] px-4 py-3">Your response</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+                {% for g in recent_grades %}
+                <tr class="align-top">
+                    <td class="px-4 py-3 text-slate-600">{{ g.enrollment.section.subject.code }}</td>
+                    <td class="px-4 py-3 font-medium text-slate-900">{{ g.assignment.title }}</td>
+                    <td class="px-4 py-3 font-mono">{{ g.points }} / {{ g.assignment.max_points }}</td>
+                    <td class="px-4 py-3 text-slate-600">{{ g.comment|default:"—" }}</td>
+                    <td class="px-4 py-3">
+                        {% include "partials/student_grade_response_form.html" with grade=g assignment=g.assignment %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        </div>
+    </div>
+    <p class="mt-2 text-xs text-slate-500">For the full list by class, open <strong>My classes</strong> above.</p>
+</div>
+{% endif %}
+{% endblock %}

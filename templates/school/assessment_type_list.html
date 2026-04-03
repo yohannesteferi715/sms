@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Assessment types{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <div>
+        <h1 class="text-3xl font-bold text-slate-900">Assessment types</h1>
+        <p class="text-slate-600">Teachers pick a type for each graded item (assignment, quiz, final exam, etc.). Sort order controls how types appear on the student portal.</p>
+    </div>
+    <a href="{% url 'school:assessment_type_add' %}" class="rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-teal-700">Add type</a>
+</div>
+
+<div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+    <table class="min-w-full text-left text-sm">
+        <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+            <tr>
+                <th class="px-4 py-3">Name</th>
+                <th class="px-4 py-3">Sort</th>
+                <th class="px-4 py-3"></th>
+            </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+            {% for t in assessment_types %}
+            <tr class="hover:bg-slate-50">
+                <td class="px-4 py-3 font-medium text-slate-900">{{ t.name }}</td>
+                <td class="px-4 py-3">{{ t.sort_order }}</td>
+                <td class="px-4 py-3 text-right text-sm">
+                    <a href="{% url 'school:assessment_type_edit' t.pk %}" class="text-teal-600 hover:underline">Edit</a>
+                    ·
+                    <a href="{% url 'school:assessment_type_delete' t.pk %}" class="text-red-600 hover:underline">Delete</a>
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="3" class="px-4 py-8 text-center text-slate-500">No types yet. Add Assignment, Quiz, and Final exam to get started.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}{{ subject.code }} · Subjects{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-start justify-between gap-4">
+    <div>
+        <h1 class="text-3xl font-bold text-slate-900">{{ subject.code }} — {{ subject.name }}</h1>
+        {% if subject.description %}<p class="mt-2 text-slate-600">{{ subject.description }}</p>{% endif %}
+    </div>
+    {% if user.is_school_admin %}
+    <div class="flex gap-2">
+        <a href="{% url 'school:subject_edit' subject.pk %}" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Edit</a>
+        <a href="{% url 'school:subject_delete' subject.pk %}" class="rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-100">Delete</a>
+    </div>
+    {% endif %}
+</div>
+
+<h2 class="text-lg font-semibold text-slate-900">Sections you can access</h2>
+<ul class="mt-3 divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white shadow-sm">
+    {% for sec in sections %}
+    <li class="px-4 py-3 hover:bg-slate-50">
+        <a href="{{ sec.get_absolute_url }}" class="font-medium text-teal-700 hover:underline">{{ sec.name }}</a>
+        <p class="text-sm text-slate-500">{{ sec.school_year }} · {{ sec.teacher }}</p>
+    </li>
+    {% empty %}
+    <li class="px-4 py-8 text-center text-slate-500">No sections for this subject.</li>
+    {% endfor %}
+</ul>
+{% endblock %}

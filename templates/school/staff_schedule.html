@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}My schedule · Riverside High{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <div>
+        <h1 class="text-3xl font-bold text-slate-900">My schedule</h1>
+        <p class="text-slate-600">Your class sections by period (set period on each section if not already).</p>
+    </div>
+    <a href="{% url 'school:dashboard' %}" class="text-sm text-teal-600 hover:underline">← Dashboard</a>
+</div>
+
+<div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+    <table class="min-w-full text-left text-sm">
+        <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+            <tr>
+                <th class="px-4 py-3">Period</th>
+                <th class="px-4 py-3">Class</th>
+                <th class="px-4 py-3">Room</th>
+                <th class="px-4 py-3"></th>
+            </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+            {% for s in sections %}
+            <tr class="hover:bg-slate-50">
+                <td class="px-4 py-3 font-mono text-slate-700">{% if s.period %}P{{ s.period }}{% else %}—{% endif %}</td>
+                <td class="px-4 py-3">
+                    <a href="{{ s.get_absolute_url }}" class="font-medium text-teal-700 hover:underline">{{ s.name }}</a>
+                    <p class="text-xs text-slate-500">{{ s.subject.code }} · {{ s.school_year }}{% if s.homeroom_section %} · {{ s.homeroom_section }}{% endif %}</p>
+                </td>
+                <td class="px-4 py-3 text-slate-600">{{ s.room|default:"—" }}</td>
+                <td class="px-4 py-3 text-right">
+                    <a href="{% url 'school:section_attendance' s.pk %}" class="text-xs text-slate-600 hover:text-teal-600">Attendance</a>
+                    <span class="text-slate-300">·</span>
+                    <a href="{% url 'school:section_assignments' s.pk %}" class="text-xs text-slate-600 hover:text-teal-600">Assignments</a>
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="4" class="px-4 py-10 text-center text-slate-500">No sections assigned to you yet.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

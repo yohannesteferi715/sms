@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Delete term{% endblock %}
+{% block content %}
+<h1 class="mb-4 text-2xl font-bold text-slate-900">Delete academic term</h1>
+<p class="text-slate-600">Remove <strong>{{ object.name }}</strong> ({{ object.school_year }})? Assignments linked to this term will keep a null term reference.</p>
+<form method="post" class="mt-6 flex gap-2">
+    {% csrf_token %}
+    <button type="submit" class="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700">Delete</button>
+    <a href="{% url 'school:term_list' %}" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Cancel</a>
+</form>
+{% endblock %}

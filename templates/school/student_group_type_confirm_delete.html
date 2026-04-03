@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Delete group type{% endblock %}
+{% block content %}
+<h1 class="mb-4 text-2xl font-bold text-slate-900">Delete group type</h1>
+<p class="text-slate-600">Delete <strong>{{ object.name }}</strong>? You can only delete a type if no student groups use it.</p>
+<form method="post" class="mt-6 flex gap-2">
+    {% csrf_token %}
+    <button type="submit" class="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700">Delete</button>
+    <a href="{% url 'school:student_group_type_list' %}" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Cancel</a>
+</form>
+{% endblock %}

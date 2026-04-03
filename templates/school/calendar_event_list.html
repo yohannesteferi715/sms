@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}School calendar · Riverside High{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <div>
+        <h1 class="text-3xl font-bold text-slate-900">School calendar</h1>
+        <p class="text-slate-600">Dates appear on staff and student dashboards based on audience.</p>
+    </div>
+    <a href="{% url 'school:calendar_event_add' %}" class="rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700">Add event</a>
+</div>
+
+<div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+    <table class="min-w-full text-left text-sm">
+        <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+            <tr>
+                <th class="px-4 py-3">Date</th>
+                <th class="px-4 py-3">Title</th>
+                <th class="px-4 py-3">Audience</th>
+                <th class="px-4 py-3"></th>
+            </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+            {% for ev in events %}
+            <tr class="hover:bg-slate-50">
+                <td class="px-4 py-3 whitespace-nowrap text-slate-700">{{ ev.event_date }}</td>
+                <td class="px-4 py-3 font-medium text-slate-900">{{ ev.title }}</td>
+                <td class="px-4 py-3 text-slate-600">{{ ev.get_audience_display }}</td>
+                <td class="px-4 py-3 text-right space-x-2">
+                    <a href="{% url 'school:calendar_event_edit' ev.pk %}" class="text-teal-600 hover:underline">Edit</a>
+                    <a href="{% url 'school:calendar_event_delete' ev.pk %}" class="text-red-600 hover:underline">Delete</a>
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="4" class="px-4 py-10 text-center text-slate-500">No calendar entries yet.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% if is_paginated %}
+<nav class="mt-6 flex justify-center gap-2 text-sm">
+    {% if page_obj.has_previous %}
+    <a href="?page={{ page_obj.previous_page_number }}" class="text-teal-600 hover:underline">Previous</a>
+    {% endif %}
+    <span class="text-slate-500">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+    {% if page_obj.has_next %}
+    <a href="?page={{ page_obj.next_page_number }}" class="text-teal-600 hover:underline">Next</a>
+    {% endif %}
+</nav>
+{% endif %}
+{% endblock %}

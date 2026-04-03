@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Students · Riverside High{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <div>
+        <h1 class="text-3xl font-bold text-slate-900">Students</h1>
+        <p class="text-slate-600">District roster</p>
+    </div>
+    <div class="flex flex-wrap gap-2">
+        <a href="{% url 'school:student_list_csv' %}{% if request.GET.q %}?q={{ request.GET.q|urlencode }}{% endif %}" class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50">Export CSV</a>
+        <a href="{% url 'school:student_add' %}" class="rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-teal-700">Add student</a>
+    </div>
+</div>
+
+<form method="get" class="mb-4 flex max-w-md gap-2">
+    <input type="search" name="q" value="{{ request.GET.q }}" placeholder="Search name or ID…" class="flex-1 rounded-lg border border-slate-300 px-3 py-2 shadow-sm focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500">
+    <button type="submit" class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Search</button>
+</form>
+
+<div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+    <table class="min-w-full text-left text-sm">
+        <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+            <tr>
+                <th class="px-4 py-3">ID</th>
+                <th class="px-4 py-3">Name</th>
+                <th class="px-4 py-3">Grade</th>
+                <th class="px-4 py-3">Email</th>
+                <th class="px-4 py-3"></th>
+            </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+            {% for s in students %}
+            <tr class="hover:bg-slate-50">
+                <td class="px-4 py-3 font-mono text-slate-700">{{ s.student_id }}</td>
+                <td class="px-4 py-3"><a href="{{ s.get_absolute_url }}" class="font-medium text-teal-700 hover:underline">{{ s.full_name }}</a></td>
+                <td class="px-4 py-3">{{ s.get_grade_level_display }}</td>
+                <td class="px-4 py-3 text-slate-600">{{ s.email|default:"—" }}</td>
+                <td class="px-4 py-3 text-right">
+                    <a href="{% url 'school:student_edit' s.pk %}" class="text-teal-600 hover:underline">Edit</a>
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5" class="px-4 py-8 text-center text-slate-500">No students found.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% if is_paginated %}
+<nav class="mt-4 flex justify-center gap-2 text-sm">
+    {% if page_obj.has_previous %}
+    <a href="?page={{ page_obj.previous_page_number }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}" class="text-teal-600 hover:underline">Previous</a>
+    {% endif %}
+    <span class="text-slate-500">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+    {% if page_obj.has_next %}
+    <a href="?page={{ page_obj.next_page_number }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}" class="text-teal-600 hover:underline">Next</a>
+    {% endif %}
+</nav>
+{% endif %}
+{% endblock %}

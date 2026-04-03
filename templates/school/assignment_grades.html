@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}Grades · {{ assignment.title }}{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <div>
+        <h1 class="rh-page-title text-3xl">{{ assignment.title }}</h1>
+        <p class="rh-page-subtitle mt-1">{{ section.name }} · Max {{ assignment.max_points }} points{% if assignment.due_date %} · Due {{ assignment.due_date }}{% endif %}</p>
+    </div>
+    <div class="rh-toolbar">
+        <a href="{% url 'school:assignment_grades_csv' assignment.pk %}" class="rh-btn-secondary py-2 text-sm">Export CSV</a>
+        <a href="{% url 'school:section_assignments' section.pk %}" class="rh-btn-ghost text-sm">← All assignments</a>
+    </div>
+</div>
+
+<div class="rh-card-soft mb-6 space-y-3 p-5 text-sm text-slate-700">
+    <h2 class="text-sm font-semibold text-slate-900">How you evaluate students here</h2>
+    <ol class="list-decimal space-y-1 pl-5">
+        <li>Enter <strong>points</strong> (and optional <strong>comment</strong>) for each student, or <strong>import an Excel</strong> file below.</li>
+        <li>Check <strong>Grades published</strong> when students should see scores on the portal; leave it off while you are still entering marks.</li>
+        <li>Click <strong>Save grades</strong>. Students can then <strong>accept or reject</strong> each published mark; rejecting (or leaving a note) notifies you on your <strong>Dashboard</strong>.</li>
+    </ol>
+</div>
+
+<form method="post" enctype="multipart/form-data" action="{% url 'school:assignment_grades' assignment.pk %}" class="rh-card mb-6 p-5">
+    {% csrf_token %}
+    <input type="hidden" name="excel_import" value="1">
+    <h2 class="text-sm font-semibold text-slate-900">Import from Excel (.xlsx)</h2>
+    <p class="mt-1 text-xs text-slate-600">
+        First row: column headers <code class="rounded bg-slate-100 px-1">student_id</code>, <code class="rounded bg-slate-100 px-1">points</code>, optional <code class="rounded bg-slate-100 px-1">comment</code>.
+        Rows must match enrolled students in this class. Empty points removes that student’s grade.
+    </p>
+    <div class="mt-3 flex flex-wrap items-end gap-3">
+        <div>
+            <label class="rh-label text-xs">Spreadsheet file</label>
+            <input type="file" name="excel_file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" class="block text-sm text-slate-600">
+        </div>
+        <button type="submit" class="rh-btn-secondary text-sm">Upload &amp; import</button>
+    </div>
+    <p class="mt-2 text-xs text-slate-500">Tip: use <strong>Export CSV</strong>, open in Excel, save as .xlsx, edit points, then import.</p>
+</form>
+
+{% if assignment.description %}
+<div class="rh-card mb-6 p-4 text-sm text-slate-600">{{ assignment.description|linebreaks }}</div>
+{% endif %}
+
+<form method="post" class="rh-table-shell">
+    {% csrf_token %}
+    <div class="flex flex-wrap items-center gap-3 border-b border-slate-100 bg-slate-50/90 px-4 py-3">
+        <label class="flex cursor-pointer items-center gap-2 text-sm font-medium text-slate-800">
+            <input type="checkbox" name="grades_published" class="h-4 w-4 rounded border-slate-300 text-teal-600" {% if assignment.grades_published %}checked{% endif %}>
+            Grades published (students can see scores)
+        </label>
+    </div>
+    <div class="overflow-x-auto">
+    <table class="rh-table">
+        <thead class="rh-thead">
+            <tr>
+                <th class="px-4 py-3">Student</th>
+                <th class="px-4 py-3">Points</th>
+                <th class="px-4 py-3">Comment</th>
+                <th class="px-4 py-3">Student response</th>
+                <th class="px-4 py-3">Student → teacher</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in rows %}
+            <tr class="rh-tr">
+                <td class="px-4 py-3 font-medium text-slate-900">{{ row.enrollment.student.full_name }}</td>
+                <td class="px-4 py-3">
+                    <input type="text" name="points_{{ row.enrollment.pk }}" value="{% if row.grade %}{{ row.grade.points }}{% endif %}" placeholder="—" class="rh-input w-24 py-1.5 font-mono text-sm">
+                </td>
+                <td class="px-4 py-3">
+                    <input type="text" name="comment_{{ row.enrollment.pk }}" value="{% if row.grade %}{{ row.grade.comment }}{% endif %}" class="rh-input max-w-md py-1.5 text-sm">
+                </td>
+                <td class="px-4 py-3 text-sm text-slate-600">
+                    {% if row.grade and assignment.grades_published and row.grade.points is not None %}
+                    {{ row.grade.get_student_acknowledgment_display }}
+                    {% else %}—{% endif %}
+                </td>
+                <td class="max-w-xs px-4 py-3 text-xs text-slate-600">
+                    {% if row.grade and row.grade.student_comment_to_teacher %}
+                    {{ row.grade.student_comment_to_teacher|truncatewords:25 }}
+                    {% else %}—{% endif %}
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5" class="rh-empty">No students enrolled.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    </div>
+    {% if rows %}
+    <div class="border-t border-slate-100 bg-slate-50/90 px-4 py-3">
+        <button type="submit" class="rh-btn-primary">Save grades</button>
+        <p class="mt-2 text-xs text-slate-500">Leave points blank to clear a grade. Changing points or your comment resets the student’s response to “pending”.</p>
+    </div>
+    {% endif %}
+</form>
+{% endblock %}
