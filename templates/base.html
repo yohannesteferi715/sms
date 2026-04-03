@@ -1,0 +1,98 @@
+{% load static tailwind_tags %}
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Riverside High — Student Information System{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Source+Serif+4:ital,opsz,wght@0,8..60,500;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet">
+    {% tailwind_css %}
+</head>
+<body class="{% block body_class %}rh-app-bg flex min-h-screen flex-col text-slate-800 antialiased{% endblock %}">
+{% if user.is_authenticated %}
+<header class="sticky top-0 z-40 rh-glass-header">
+    <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:gap-4 sm:px-6 lg:px-8">
+        {% if user.is_student_user %}
+        <a href="{% url 'school:my_dashboard' %}" class="group flex min-w-0 items-center gap-3">
+            <span class="rh-brand-mark" aria-hidden="true">RH</span>
+            <div class="min-w-0 leading-tight">
+                <span class="font-display block truncate text-lg font-semibold text-slate-900 group-hover:text-teal-800">Student portal</span>
+                <span class="hidden text-xs text-slate-500 sm:block">Riverside High</span>
+            </div>
+        </a>
+        <nav class="flex flex-wrap items-center justify-end gap-0.5 text-sm sm:gap-1" aria-label="Student navigation">
+            <a href="{% url 'school:my_dashboard' %}" class="rh-nav-link-student">Classes</a>
+            <a href="{% url 'school:my_schedule' %}" class="rh-nav-link-student">Schedule</a>
+            <a href="{% url 'school:my_transcript' %}" class="rh-nav-link-student">Transcript</a>
+            <a href="{% url 'school:password_change' %}" class="rh-nav-link-student">Password</a>
+            <span class="hidden h-6 w-px self-center bg-slate-200 sm:block" aria-hidden="true"></span>
+            <span class="max-w-[10rem] truncate px-1 text-xs text-slate-500 sm:max-w-[14rem]">{{ user.get_full_name|default:user.username }}</span>
+            <form action="{% url 'school:logout' %}" method="post" class="inline">
+                {% csrf_token %}
+                <button type="submit" class="rounded-lg border border-slate-200 bg-white/90 px-3 py-2 text-xs font-semibold text-slate-600 shadow-sm transition hover:border-slate-300 hover:bg-white hover:text-slate-900">Log out</button>
+            </form>
+        </nav>
+        {% else %}
+        <a href="{% url 'school:dashboard' %}" class="group flex min-w-0 items-center gap-3">
+            <span class="rh-brand-mark" aria-hidden="true">RH</span>
+            <div class="min-w-0 leading-tight">
+                <span class="font-display block truncate text-lg font-semibold text-slate-900 group-hover:text-teal-800">Riverside High</span>
+                <span class="hidden text-xs text-slate-500 sm:block">Staff · Student Information System</span>
+            </div>
+        </a>
+        <nav class="flex max-w-full flex-1 flex-wrap items-center justify-end gap-0.5 text-sm sm:gap-1 lg:gap-1" aria-label="Staff navigation">
+            <a href="{% url 'school:dashboard' %}" class="rh-nav-link">Dashboard</a>
+            <a href="{% url 'school:staff_schedule' %}" class="rh-nav-link">Schedule</a>
+            <a href="{% url 'school:section_list' %}" class="rh-nav-link">Classes</a>
+            <a href="{% url 'school:subject_list' %}" class="rh-nav-link">Subjects</a>
+            <a href="{% url 'school:announcement_list' %}" class="rh-nav-link">News</a>
+            {% if user.is_school_admin %}
+            <a href="{% url 'analytics:dashboard' %}" class="rh-nav-link">Analytics</a>
+            <a href="{% url 'school:term_list' %}" class="rh-nav-link">Terms</a>
+            <a href="{% url 'school:assessment_type_list' %}" class="rh-nav-link">Assess types</a>
+            <a href="{% url 'school:calendar_event_list' %}" class="rh-nav-link">Calendar</a>
+            <a href="{% url 'school:student_group_list' %}" class="rh-nav-link">Groups</a>
+            <a href="{% url 'school:incident_list' %}" class="rh-nav-link">Incidents</a>
+            <a href="{% url 'school:student_list' %}" class="rh-nav-link">Students</a>
+            <a href="{% url 'school:teacher_list' %}" class="rh-nav-link">Teachers</a>
+            <a href="{% url 'school:section_add' %}" class="ml-0.5 rounded-lg bg-gradient-to-b from-teal-500 to-teal-600 px-2.5 py-2 text-xs font-semibold text-white shadow-md shadow-teal-900/20 transition hover:from-teal-600 hover:to-teal-700 lg:px-3 lg:text-sm">New class</a>
+            {% endif %}
+            {% if user.is_staff %}
+            <a href="{% url 'admin:index' %}" class="rh-nav-link text-slate-500 hover:text-slate-800">Admin</a>
+            {% endif %}
+            <span class="hidden h-6 w-px self-center bg-slate-200/80 lg:block" aria-hidden="true"></span>
+            <a href="{% url 'school:password_change' %}" class="rh-nav-link">Password</a>
+            <span class="max-w-[7rem] truncate text-xs text-slate-500 sm:max-w-[11rem] lg:text-sm">{{ user.get_full_name|default:user.username }}</span>
+            <form action="{% url 'school:logout' %}" method="post" class="inline">
+                {% csrf_token %}
+                <button type="submit" class="rounded-lg border border-slate-200 bg-white/90 px-3 py-2 text-xs font-semibold text-slate-600 shadow-sm transition hover:border-slate-300 hover:bg-white hover:text-slate-900">Log out</button>
+            </form>
+        </nav>
+        {% endif %}
+    </div>
+</header>
+{% endif %}
+
+<main class="{% block main_inner_class %}mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8 lg:py-12{% endblock %}">
+    {% if messages %}
+    <ul class="mb-8 space-y-2" role="status">
+        {% for message in messages %}
+        <li class="rounded-xl border px-4 py-3 text-sm font-medium shadow-sm {% if message.tags == 'error' %}border-l-4 border-l-red-500 border-red-200/80 bg-red-50/95 text-red-900{% elif message.tags == 'success' %}border-l-4 border-l-emerald-500 border-emerald-200/80 bg-emerald-50/95 text-emerald-900{% else %}border-l-4 border-l-slate-300 border-slate-200/80 bg-white/95 text-slate-700 shadow-slate-200/40{% endif %}">
+            {{ message }}
+        </li>
+        {% endfor %}
+    </ul>
+    {% endif %}
+    {% block content %}{% endblock %}
+</main>
+
+{% block site_footer %}
+<footer class="mt-auto border-t border-slate-200/80 bg-gradient-to-b from-white to-slate-50/90 py-8 text-center">
+    <p class="text-xs font-medium tracking-wide text-slate-600">Riverside High · Student Information System</p>
+    <p class="mt-1.5 text-xs text-slate-400">© {% now "Y" %} Riverside High School</p>
+</footer>
+{% endblock %}
+</body>
+</html>

@@ -1,0 +1,288 @@
+{% extends "base.html" %}
+{% block title %}Analytics · Riverside High{% endblock %}
+{% block content %}
+<div class="mb-8 flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-8">
+    <div>
+        <h1 class="font-display text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl">Analytics</h1>
+        <p class="mt-2 max-w-3xl text-sm text-slate-600">
+            Demographics, performance by subject and class section, overall grade distribution, at-risk and honor lists, attendance, and open discipline cases. Filter by <strong>term</strong> to limit grades to assignments tied to that term.
+        </p>
+    </div>
+    <a href="{% url 'analytics:dashboard' %}?{{ csv_export_query }}" class="inline-flex items-center rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 shadow-sm hover:bg-slate-50">Download CSV</a>
+</div>
+
+<form method="get" id="analytics-filters" class="mb-10 space-y-5 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm">
+    <div class="flex flex-wrap gap-4">
+        <div>
+            <label for="term" class="mb-1 block text-sm font-medium text-slate-700">Term (grades)</label>
+            <select name="term" id="term" class="min-w-[14rem] rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500">
+                <option value="">All terms / year-long</option>
+                {% for t in all_terms %}
+                <option value="{{ t.pk }}" {% if term and term.pk == t.pk %}selected{% endif %}>{{ t.name }} — {{ t.school_year }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <label for="threshold" class="mb-1 block text-sm font-medium text-slate-700">Pass threshold (%)</label>
+            <input type="number" name="threshold" id="threshold" value="{{ threshold }}" min="0" max="100" step="0.5"
+                   class="w-28 rounded-lg border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500">
+        </div>
+        <div>
+            <label for="honor" class="mb-1 block text-sm font-medium text-slate-700">Honor roll min (%)</label>
+            <input type="number" name="honor" id="honor" value="{{ honor_threshold }}" min="0" max="100" step="0.5"
+                   class="w-28 rounded-lg border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500">
+        </div>
+        <div>
+            <label for="since_days" class="mb-1 block text-sm font-medium text-slate-700">Attendance window (days)</label>
+            <input type="number" name="since_days" id="since_days" value="{{ since_days }}" min="7" max="365" step="1"
+                   class="w-24 rounded-lg border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500">
+        </div>
+    </div>
+    <div>
+        <p class="mb-2 text-sm font-medium text-slate-700">Subjects for “pass all selected”</p>
+        <div class="flex max-h-36 flex-wrap gap-x-4 gap-y-2 overflow-y-auto rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm">
+            {% for s in all_subjects %}
+            <label class="flex cursor-pointer items-center gap-2">
+                <input type="checkbox" name="subject" value="{{ s.pk }}" class="rounded border-slate-300 text-teal-600 focus:ring-teal-500" {% if s.pk in selected_subject_ids %}checked{% endif %}>
+                <span>{{ s.code }}</span>
+            </label>
+            {% empty %}
+            <span class="text-slate-500">No subjects yet.</span>
+            {% endfor %}
+        </div>
+    </div>
+    <button type="submit" class="rounded-xl bg-teal-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-teal-700">Apply filters</button>
+</form>
+
+{# KPI strip #}
+<div class="mb-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div class="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm">
+        <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">School mean overall</p>
+        <p class="mt-1 text-3xl font-bold tabular-nums text-teal-700">{% if school_mean is not None %}{{ school_mean }}%{% else %}—{% endif %}</p>
+        <p class="mt-1 text-xs text-slate-500">{{ school_n }} students with graded courses</p>
+    </div>
+    <div class="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm">
+        <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Attendance ({{ since_days }} d)</p>
+        <p class="mt-1 text-3xl font-bold tabular-nums text-teal-700">{% if att.pct is not None %}{{ att.pct }}%{% else %}—{% endif %}</p>
+        <p class="mt-1 text-xs text-slate-500">{{ att.good }} non-absent of {{ att.total }} marks · since {{ att.since }}</p>
+    </div>
+    <div class="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm">
+        <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Open incidents</p>
+        <p class="mt-1 text-3xl font-bold tabular-nums {% if incident_open_total %}text-amber-600{% else %}text-emerald-600{% endif %}">{{ incident_open_total }}</p>
+        <p class="mt-1 text-xs text-slate-500">Unresolved discipline records</p>
+    </div>
+    <div class="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm">
+        <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Active filter</p>
+        <p class="mt-1 text-sm font-semibold text-slate-900">{% if term %}{{ term.name }}{% else %}All terms{% endif %}</p>
+        <p class="mt-1 text-xs text-slate-500">Pass ≥ {{ threshold }}% · Honor ≥ {{ honor_threshold }}%</p>
+    </div>
+</div>
+
+<div class="mb-10 grid gap-6 lg:grid-cols-2">
+    <div class="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm">
+        <h2 class="text-sm font-semibold uppercase tracking-wide text-slate-600">Overall average distribution</h2>
+        <p class="mt-1 text-xs text-slate-500">Students with at least one graded enrollment{% if term %} (term-scoped){% endif %}.</p>
+        <div class="mt-4 space-y-3">
+            {% for row in dist_bins %}
+            <div class="flex items-center gap-3">
+                <span class="w-24 shrink-0 text-xs text-slate-600">{{ row.label }}</span>
+                <div class="h-7 flex-1 overflow-hidden rounded-full bg-slate-100">
+                    <div class="flex h-full items-center justify-end rounded-full bg-teal-600 pr-2 text-xs font-medium text-white" style="width: {% widthratio row.count row.max_count 100 %}%">
+                        {{ row.count }}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    <div class="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm">
+        <h2 class="text-sm font-semibold uppercase tracking-wide text-slate-600">Open incidents by grade</h2>
+        <div class="mt-4 space-y-2">
+            {% for row in incident_rows %}
+            <div class="flex items-center justify-between border-b border-slate-100 py-2 text-sm last:border-0">
+                <span class="text-slate-700">{{ row.label }}</span>
+                <span class="font-semibold tabular-nums text-slate-900">{{ row.count }}</span>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<div class="mb-10 overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-sm">
+    <div class="border-b border-slate-100 bg-slate-50 px-5 py-3">
+        <h2 class="text-sm font-semibold uppercase tracking-wide text-slate-600">Mean course % by subject</h2>
+        <p class="mt-1 text-xs text-slate-500">Per student best section in subject, then averaged.</p>
+    </div>
+    <div class="overflow-x-auto max-h-56 overflow-y-auto">
+        <table class="min-w-full text-left text-sm">
+            <thead class="sticky top-0 bg-white text-xs font-semibold uppercase text-slate-500">
+                <tr>
+                    <th class="px-4 py-2">Subject</th>
+                    <th class="px-4 py-2 text-right">Students</th>
+                    <th class="px-4 py-2 text-right">Mean %</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+                {% for row in subject_means %}
+                <tr class="hover:bg-slate-50/80">
+                    <td class="px-4 py-2 font-medium text-slate-900">{{ row.subject.code }}</td>
+                    <td class="px-4 py-2 text-right tabular-nums">{{ row.n }}</td>
+                    <td class="px-4 py-2 text-right tabular-nums text-teal-800">{% if row.mean_pct is not None %}{{ row.mean_pct }}%{% else %}—{% endif %}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="mb-10 overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-sm">
+    <div class="border-b border-slate-100 bg-slate-50 px-5 py-3">
+        <h2 class="text-sm font-semibold uppercase tracking-wide text-slate-600">Students by grade and gender</h2>
+    </div>
+    <div class="overflow-x-auto">
+        <table class="min-w-full text-left text-sm">
+            <thead class="border-b border-slate-100 bg-white text-xs font-semibold uppercase text-slate-500">
+                <tr>
+                    <th class="px-4 py-3">Grade</th>
+                    <th class="px-4 py-3 text-right">Female</th>
+                    <th class="px-4 py-3 text-right">Male</th>
+                    <th class="px-4 py-3 text-right">Total</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+                {% for row in grade_rows %}
+                <tr class="hover:bg-slate-50/80">
+                    <td class="px-4 py-3 font-medium text-slate-900">{{ row.label }}</td>
+                    <td class="px-4 py-3 text-right tabular-nums text-slate-700">{{ row.female }}</td>
+                    <td class="px-4 py-3 text-right tabular-nums text-slate-700">{{ row.male }}</td>
+                    <td class="px-4 py-3 text-right tabular-nums font-medium text-slate-900">{{ row.total }}</td>
+                </tr>
+                {% endfor %}
+                <tr class="bg-teal-50/60 font-semibold text-slate-900">
+                    <td class="px-4 py-3">All grades</td>
+                    <td class="px-4 py-3 text-right tabular-nums">{{ gender_totals.female }}</td>
+                    <td class="px-4 py-3 text-right tabular-nums">{{ gender_totals.male }}</td>
+                    <td class="px-4 py-3 text-right tabular-nums">{{ gender_totals.total }}</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="mb-10 grid gap-6 lg:grid-cols-2">
+    <div class="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-sm">
+        <div class="border-b border-slate-100 bg-slate-50 px-5 py-3">
+            <h2 class="text-sm font-semibold uppercase tracking-wide text-slate-600">Subject pass rates</h2>
+            <p class="mt-1 text-xs text-slate-500">Distinct students ≥ {{ threshold }}% in that subject.</p>
+        </div>
+        <div class="max-h-80 overflow-y-auto">
+            <table class="min-w-full text-left text-sm">
+                <thead class="sticky top-0 border-b border-slate-100 bg-white text-xs font-semibold uppercase text-slate-500">
+                    <tr>
+                        <th class="px-4 py-2">Subject</th>
+                        <th class="px-4 py-2 text-right">Enr.</th>
+                        <th class="px-4 py-2 text-right">Pass</th>
+                        <th class="px-4 py-2 text-right">%</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for row in subject_rows %}
+                    <tr class="hover:bg-slate-50/80">
+                        <td class="px-4 py-2">
+                            <span class="font-medium text-slate-900">{{ row.subject.code }}</span>
+                            <span class="block text-xs text-slate-500">{{ row.subject.name }}</span>
+                        </td>
+                        <td class="px-4 py-2 text-right tabular-nums">{{ row.enrolled }}</td>
+                        <td class="px-4 py-2 text-right tabular-nums">{{ row.passing }}</td>
+                        <td class="px-4 py-2 text-right tabular-nums font-medium text-teal-800">{% if row.pass_pct is not None %}{{ row.pass_pct }}%{% else %}—{% endif %}</td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="4" class="px-4 py-8 text-center text-slate-500">No subjects.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="rounded-2xl border border-teal-100 bg-teal-50/50 p-6 shadow-sm">
+        <h2 class="text-sm font-semibold uppercase tracking-wide text-teal-900">Pass all selected subjects</h2>
+        <p class="mt-2 text-sm leading-relaxed text-teal-950/80">
+            Enrolled in every checked subject with graded work in each; all course averages ≥ {{ threshold }}%.
+        </p>
+        <p class="mt-6 text-4xl font-bold tabular-nums text-teal-800">{{ pass_all_count }}</p>
+        <p class="text-sm text-teal-900/80">of {{ pass_all_eligible }} eligible students</p>
+    </div>
+</div>
+
+<div class="mb-10 overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-sm">
+    <div class="border-b border-slate-100 bg-slate-50 px-5 py-3">
+        <h2 class="text-sm font-semibold uppercase tracking-wide text-slate-600">Performance by class section</h2>
+        <p class="mt-1 text-xs text-slate-500">Roster pass rate and mean course % (graded enrollments only).</p>
+    </div>
+    <div class="max-h-[28rem] overflow-x-auto overflow-y-auto">
+        <table class="min-w-full text-left text-sm">
+            <thead class="sticky top-0 z-10 border-b border-slate-100 bg-white text-xs font-semibold uppercase text-slate-500">
+                <tr>
+                    <th class="px-4 py-2">Section</th>
+                    <th class="px-4 py-2">Subject</th>
+                    <th class="px-4 py-2">Year</th>
+                    <th class="px-4 py-2 text-right">N</th>
+                    <th class="px-4 py-2 text-right">Pass</th>
+                    <th class="px-4 py-2 text-right">Pass %</th>
+                    <th class="px-4 py-2 text-right">Mean %</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+                {% for row in section_rows %}
+                <tr class="hover:bg-slate-50/80">
+                    <td class="px-4 py-2 font-medium text-slate-900"><a href="{{ row.section.get_absolute_url }}" class="text-teal-700 hover:underline">{{ row.section.name }}</a></td>
+                    <td class="px-4 py-2 text-slate-600">{{ row.section.subject.code }}</td>
+                    <td class="px-4 py-2 text-slate-500">{{ row.section.school_year }}</td>
+                    <td class="px-4 py-2 text-right tabular-nums">{{ row.enrolled }}</td>
+                    <td class="px-4 py-2 text-right tabular-nums">{{ row.passing }}</td>
+                    <td class="px-4 py-2 text-right tabular-nums">{% if row.pass_pct is not None %}{{ row.pass_pct }}%{% else %}—{% endif %}</td>
+                    <td class="px-4 py-2 text-right tabular-nums font-medium text-teal-800">{% if row.mean_pct is not None %}{{ row.mean_pct }}%{% else %}—{% endif %}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="7" class="px-4 py-8 text-center text-slate-500">No sections with enrollments.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="mb-10 grid gap-6 lg:grid-cols-2">
+    <div class="overflow-hidden rounded-2xl border border-amber-100 bg-amber-50/40 shadow-sm">
+        <div class="border-b border-amber-200/60 bg-amber-100/50 px-5 py-3">
+            <h2 class="text-sm font-semibold uppercase tracking-wide text-amber-900">At-risk (overall &lt; {{ threshold }}%)</h2>
+            <p class="mt-1 text-xs text-amber-800/80">Lowest overall averages first (up to 20).</p>
+        </div>
+        <ul class="max-h-80 divide-y divide-amber-200/50 overflow-y-auto text-sm">
+            {% for st, p in at_risk %}
+            <li class="flex items-center justify-between gap-2 px-4 py-3">
+                <a href="{{ st.get_absolute_url }}" class="font-medium text-teal-800 hover:underline">{{ st.full_name }}</a>
+                <span class="shrink-0 tabular-nums font-semibold text-amber-900">{{ p|floatformat:1 }}%</span>
+            </li>
+            {% empty %}
+            <li class="px-4 py-8 text-center text-amber-800/70">No students below threshold with graded work.</li>
+            {% endfor %}
+        </ul>
+    </div>
+    <div class="overflow-hidden rounded-2xl border border-emerald-100 bg-emerald-50/40 shadow-sm">
+        <div class="border-b border-emerald-200/60 bg-emerald-100/50 px-5 py-3">
+            <h2 class="text-sm font-semibold uppercase tracking-wide text-emerald-900">Honor roll (≥ {{ honor_threshold }}%)</h2>
+            <p class="mt-1 text-xs text-emerald-800/80">Highest overall averages (up to 20).</p>
+        </div>
+        <ul class="max-h-80 divide-y divide-emerald-200/50 overflow-y-auto text-sm">
+            {% for st, p in honor_roll %}
+            <li class="flex items-center justify-between gap-2 px-4 py-3">
+                <a href="{{ st.get_absolute_url }}" class="font-medium text-teal-800 hover:underline">{{ st.full_name }}</a>
+                <span class="shrink-0 tabular-nums font-semibold text-emerald-900">{{ p|floatformat:1 }}%</span>
+            </li>
+            {% empty %}
+            <li class="px-4 py-8 text-center text-emerald-800/70">No students at or above honor threshold.</li>
+            {% endfor %}
+        </ul>
+    </div>
+</div>
+{% endblock %}

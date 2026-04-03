@@ -1,0 +1,15 @@
+{% comment %}
+  Expects: grade (Grade), assignment (Assignment)
+{% endcomment %}
+{% if grade and assignment.grades_published and grade.points is not None %}
+<form method="post" action="{% url 'school:my_grade_response' grade.pk %}" class="space-y-2">
+    {% csrf_token %}
+    <label class="rh-label text-xs">Your note to the teacher (optional)</label>
+    <textarea name="student_comment" rows="2" class="rh-input text-xs" maxlength="2000" placeholder="Feedback, questions, or reason if you reject…">{{ grade.student_comment_to_teacher }}</textarea>
+    <div class="flex flex-wrap gap-2">
+        <button type="submit" name="action" value="accept" class="rh-btn-primary px-3 py-1.5 text-xs">Accept mark</button>
+        <button type="submit" name="action" value="reject" class="rh-btn-danger px-3 py-1.5 text-xs" onclick="return confirm('Reject this mark? Your teacher will be notified.');">Reject — notify teacher</button>
+    </div>
+    <p class="text-xs text-slate-500">Status: <span class="font-semibold text-slate-800">{{ grade.get_student_acknowledgment_display }}</span>{% if grade.responded_at %} · {{ grade.responded_at|date:"M j, Y" }}{% endif %}</p>
+</form>
+{% endif %}
