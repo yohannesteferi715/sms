@@ -1,0 +1,3 @@
+# Optional: build USER_MANUAL.pdf from USER_MANUAL.md
+# pip install -r docs/user_manual/requirements-pdf.txt
+weasyprint>=62.0
