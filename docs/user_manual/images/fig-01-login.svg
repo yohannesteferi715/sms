@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="380" viewBox="0 0 640 380">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#f0f4ff"/>
+      <stop offset="100%" style="stop-color:#e8f0fe"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="380" fill="url(#bg)" rx="12"/>
+  <rect x="24" y="20" width="592" height="36" fill="#334155" rx="8"/>
+  <circle cx="44" cy="38" r="6" fill="#f87171"/>
+  <circle cx="64" cy="38" r="6" fill="#fbbf24"/>
+  <circle cx="84" cy="38" r="6" fill="#4ade80"/>
+  <text x="320" y="42" text-anchor="middle" fill="#e2e8f0" font-family="system-ui,sans-serif" font-size="13">https://school.example.edu/login/</text>
+  <rect x="140" y="100" width="360" height="240" fill="#fff" rx="16" stroke="#cbd5e1" stroke-width="2"/>
+  <text x="320" y="145" text-anchor="middle" fill="#1e293b" font-family="system-ui,sans-serif" font-size="20" font-weight="700">Riverside High SIS</text>
+  <text x="320" y="172" text-anchor="middle" fill="#64748b" font-family="system-ui,sans-serif" font-size="12">Sign in with your school username</text>
+  <rect x="180" y="195" width="280" height="36" fill="#f8fafc" rx="8" stroke="#94a3b8"/>
+  <text x="192" y="218" fill="#64748b" font-family="system-ui,sans-serif" font-size="13">Username</text>
+  <rect x="180" y="245" width="280" height="36" fill="#f8fafc" rx="8" stroke="#94a3b8"/>
+  <text x="192" y="268" fill="#64748b" font-family="system-ui,sans-serif" font-size="13">Password</text>
+  <rect x="240" y="300" width="160" height="40" fill="#2563eb" rx="10"/>
+  <text x="320" y="326" text-anchor="middle" fill="#fff" font-family="system-ui,sans-serif" font-size="14" font-weight="600">Log in</text>
+</svg>

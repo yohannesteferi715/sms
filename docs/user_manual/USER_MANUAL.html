@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Riverside High SIS — User Manual</title>
+  <style>
+@page { size: A4; margin: 18mm 16mm 22mm 16mm; }
+body {
+  font-family: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 10.5pt;
+  line-height: 1.45;
+  color: #1e293b;
+  max-width: 100%;
+}
+h1 { font-size: 22pt; color: #0f172a; page-break-after: avoid; border-bottom: 2px solid #2563eb; padding-bottom: 0.25em; }
+h2 { font-size: 15pt; color: #1e3a8a; margin-top: 1.4em; page-break-after: avoid; }
+h3 { font-size: 12pt; color: #334155; margin-top: 1.1em; page-break-after: avoid; }
+h4 { font-size: 11pt; color: #475569; margin-top: 0.9em; }
+p { margin: 0.5em 0; orphans: 3; widows: 3; }
+ul, ol { margin: 0.4em 0 0.6em 1.2em; }
+li { margin: 0.2em 0; }
+table { border-collapse: collapse; width: 100%; margin: 0.8em 0; font-size: 9.5pt; page-break-inside: avoid; }
+th, td { border: 1px solid #cbd5e1; padding: 6px 8px; text-align: left; vertical-align: top; }
+th { background: #f1f5f9; font-weight: 600; }
+code { font-family: ui-monospace, monospace; font-size: 9.2pt; background: #f1f5f9; padding: 1px 4px; border-radius: 3px; }
+pre { background: #f8fafc; border: 1px solid #e2e8f0; padding: 10px; border-radius: 6px; font-size: 8.8pt; overflow: hidden; page-break-inside: avoid; }
+pre code { background: none; padding: 0; }
+img { max-width: 100%; height: auto; display: block; margin: 12px auto; page-break-inside: avoid; }
+blockquote { margin: 0.6em 0; padding-left: 12px; border-left: 4px solid #94a3b8; color: #475569; font-size: 9.8pt; }
+hr { border: none; border-top: 1px solid #e2e8f0; margin: 1.2em 0; }
+.toc { background: #f8fafc; border: 1px solid #e2e8f0; padding: 12px 16px; border-radius: 8px; margin-bottom: 1.5em; page-break-after: avoid; }
+.toc ul { list-style: none; margin: 0; padding-left: 0; }
+.toc li { margin: 0.25em 0; }
+.cover-meta { color: #64748b; font-size: 10pt; margin-bottom: 2em; }
+</style>
+</head>
+<body>
+<h1>Riverside High Student Information System — User Manual</h1>
+<blockquote>
+<p><strong>Audience:</strong> Students, teachers, and school administrators using the Riverside High SIS web application.<br>
+<strong>Companion reference:</strong> For architecture, developer setup, and URL index, see <a href="../SYSTEM_GUIDE.md">SYSTEM_GUIDE.md</a> in the same <code>docs</code> folder.</p>
+</blockquote>
+<p>This manual explains <strong>how to use</strong> the system step by step. Figures are conceptual wireframes; your school’s branding and exact layout may differ slightly.</p>
+<hr>
+<h2>Table of contents</h2>
+<ol>
+<li><a href="#how-to-build-this-manual-as-pdf">How to build this manual as PDF</a></li>
+<li><a href="#everyone-signing-in-and-account-basics">Everyone: signing in and account basics</a></li>
+<li><a href="#student-guide">Student guide</a></li>
+<li><a href="#teacher-guide">Teacher guide</a></li>
+<li><a href="#administrator-guide">Administrator guide</a></li>
+<li><a href="#analytics-administrators-only">Analytics (administrators only)</a></li>
+<li><a href="#appendix-quick-url-reference">Appendix: quick URL reference</a></li>
+<li><a href="#appendix-demo-accounts-development">Appendix: demo accounts (development)</a></li>
+<li><a href="#appendix-troubleshooting">Appendix: troubleshooting</a></li>
+</ol>
+<hr>
+<h2>How to build this manual as PDF</h2>
+<p>From the project root, with Python 3.12+ and the project virtual environment activated:</p>
+<pre><code class="language-bash">pip install -r docs/user_manual/requirements-pdf.txt
+python docs/user_manual/build_manual.py
+</code></pre>
+<p>Outputs:</p>
+<ul>
+<li><code>docs/user_manual/USER_MANUAL.html</code> — open in any browser; use <strong>Print → Save as PDF</strong> if you cannot install WeasyPrint.</li>
+<li><code>docs/user_manual/USER_MANUAL.pdf</code> — generated when WeasyPrint is installed.</li>
+</ul>
+<p>Figures live in <code>docs/user_manual/images/</code> as SVG files and are embedded in both HTML and PDF.</p>
+<hr>
+<h2>Everyone: signing in and account basics</h2>
+<h3>Supported roles</h3>
+<table>
+<thead>
+<tr>
+<th>Role</th>
+<th>After login you typically see</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Student</strong></td>
+<td>Student portal (<code>/my/…</code>) — not the staff grade or roster screens</td>
+</tr>
+<tr>
+<td><strong>Teacher</strong></td>
+<td>Staff dashboard and <strong>only your own</strong> class sections for teaching tasks</td>
+</tr>
+<tr>
+<td><strong>Administrator</strong></td>
+<td>Full staff UI plus admin-only tools (enrollment charts, incidents, analytics link, etc.)</td>
+</tr>
+</tbody>
+</table>
+<p>Superuser accounts are treated as <strong>administrators</strong> for access checks.</p>
+<h3>Sign-in page</h3>
+<ol>
+<li>Open your school’s site URL (your IT team provides this). The sign-in path is <strong><code>/login/</code></strong>.</li>
+<li>Enter <strong>username</strong> and <strong>password</strong> exactly as issued (passwords are case-sensitive).</li>
+<li>Click <strong>Log in</strong>. Students are redirected to <strong><code>/my/</code></strong>; staff stay in the main school UI (<code>/</code>).</li>
+</ol>
+<p><img src="images/fig-01-login.svg" alt="Conceptual sign-in screen"></p>
+<h3>Sign out</h3>
+<p>Use <strong>Logout</strong> in the site header/footer. This clears your session on the server.</p>
+<h3>Change your own password (any logged-in user)</h3>
+<ol>
+<li>While signed in, go to <strong><code>/account/password/</code></strong> (or follow <strong>Change password</strong> from the account menu if shown).</li>
+<li>Enter your current password and the new password twice.</li>
+<li>Save. Use a strong password and do not share it.</li>
+</ol>
+<h3>If an administrator resets your password</h3>
+<p>Administrators can set a user’s password from <strong><code>/users/&lt;user_id&gt;/set-password/</code></strong> (staff workflow). After a reset, sign in with the new password and consider changing it again under <strong>Account → password</strong> if your school allows.</p>
+<h3>Browsers and devices</h3>
+<p>Use a current version of Chrome, Firefox, Safari, or Edge. The interface is <strong>responsive</strong> (works on tablets and phones) but data-heavy screens (large grade grids, analytics) are more comfortable on a laptop or desktop.</p>
+<hr>
+<h2>Student guide</h2>
+<p>Students use the <strong>My portal</strong> area. You <strong>cannot</strong> open staff sections, the school-wide grade grid, or analytics.</p>
+<p><img src="images/fig-02-student-portal.svg" alt="Student portal overview"></p>
+<h3>First-time checklist</h3>
+<ol>
+<li>Obtain <strong>username</strong> and <strong>password</strong> from the school office (or from instructions sent home).</li>
+<li>Sign in at <strong><code>/login/</code></strong> — you should land on <strong><code>/my/</code></strong>.</li>
+<li>Confirm you see <strong>your classes</strong> and, when teachers have published grades, a <strong>grades</strong> area.</li>
+<li>If something is missing, ask the office whether your <strong>student record is linked</strong> to your login (administrators use <strong>Portal setup</strong> on your student profile).</li>
+</ol>
+<h3>Dashboard — <code>/my/</code></h3>
+<p><strong>Purpose:</strong> One place to see announcements meant for students, upcoming calendar items, your class list, and recent <strong>published</strong> grades.</p>
+<p><strong>Typical steps:</strong></p>
+<ol>
+<li>Read <strong>announcements</strong> and <strong>school dates</strong> at the top or side panels (layout varies by theme).</li>
+<li>Under <strong>My classes</strong>, open a class to see detailed grades and attendance for that subject.</li>
+<li>Review the <strong>grades table</strong> on the dashboard when present: each row is an assignment that your teacher has <strong>published</strong>. Unpublished work may not appear or may show as pending depending on the view.</li>
+</ol>
+<h3>Schedule — <code>/my/schedule/</code></h3>
+<p><strong>Purpose:</strong> See your sections ordered by <strong>period</strong> (and related schedule fields your school uses).</p>
+<p><strong>Steps:</strong></p>
+<ol>
+<li>From the portal, open <strong>Schedule</strong> (or go directly to <code>/my/schedule/</code>).</li>
+<li>Note period numbers, room names, and section titles for each day’s planning.</li>
+<li>If a class is wrong, contact the registrar — only staff can change enrollments.</li>
+</ol>
+<h3>Transcript-style view — <code>/my/transcript/</code></h3>
+<p><strong>Purpose:</strong> A consolidated list of <strong>published</strong> scores across classes (percentages derived from points ÷ max points where the system displays them).</p>
+<p><strong>Steps:</strong></p>
+<ol>
+<li>Open <strong>Transcript</strong> from the portal navigation.</li>
+<li>Scan for each subject and assignment. Assignments that are <strong>not published</strong> may not show a score or may appear as pending — that is controlled by your teacher.</li>
+<li>Use this view when meeting with counselors or applying for programs that ask for a summary of marks.</li>
+</ol>
+<h3>One class in detail — <code>/my/class/&lt;enrollment_id&gt;/</code></h3>
+<p><strong>Purpose:</strong> Everything for <strong>one</strong> enrollment: grades grouped by assessment type (e.g. Quiz, Homework), attendance summary, and <strong>materials</strong> if the teacher uploaded a handout.</p>
+<p><strong>Steps:</strong></p>
+<ol>
+<li>From <strong><code>/my/</code></strong>, click the class name. The URL contains an internal enrollment id — bookmark it if your browser allows.</li>
+<li>Review <strong>grades</strong> for that class. Only <strong>published</strong> assignments show full detail.</li>
+<li>Open <strong>handout</strong> or <strong>materials</strong> links when present to download the file your teacher attached.</li>
+<li>Scroll to <strong>attendance</strong> summary to see how you have been marked (present, absent, tardy, excused) for that section.</li>
+</ol>
+<h3>Accepting or rejecting a published grade</h3>
+<p>Teachers can publish numeric <strong>points</strong> and an optional <strong>comment</strong>. After publication, you can respond so the teacher knows you have reviewed the mark.</p>
+<p><strong>Steps:</strong></p>
+<ol>
+<li>On <strong><code>/my/</code></strong> or <strong><code>/my/class/.../</code></strong>, find the row for the assignment in the grades table.</li>
+<li>Choose one of:
+<ul>
+<li><strong>Accept mark</strong> — you agree with the score; you may add an optional <strong>note to the teacher</strong> (e.g. thank-you or clarification).</li>
+<li><strong>Reject mark</strong> — you dispute the score; you should explain in the <strong>note to the teacher</strong> field. The <strong>class teacher</strong> receives an <strong>in-app notification</strong> on their dashboard.</li>
+</ul>
+</li>
+<li>Submit the form. Your choice and note are stored with a timestamp.</li>
+<li>If the teacher <strong>changes points or the teacher comment</strong> later, your response may reset to <strong>pending</strong> so you can review again — see your teacher’s instructions.</li>
+</ol>
+<p><strong>Privacy:</strong> You never see other students’ scores. You only see <strong>your</strong> rows.</p>
+<h3>What students cannot do</h3>
+<ul>
+<li>Edit attendance or grades.</li>
+<li>View other students’ records.</li>
+<li>Access <strong><code>/analytics/</code></strong> or the Django <strong><code>/admin/</code></strong> site unless you also have a staff account (unusual).</li>
+</ul>
+<hr>
+<h2>Teacher guide</h2>
+<p>Teachers use the <strong>main school UI</strong> (not <code>/my/</code>). You see <strong>only sections where you are the assigned teacher</strong> for day-to-day teaching actions.</p>
+<p><img src="images/fig-03-teacher-dashboard.svg" alt="Teacher dashboard (conceptual)"></p>
+<h3>Dashboard — <code>/</code></h3>
+<p><strong>Purpose:</strong> Snapshot of announcements, links to <strong>your</strong> sections, shortcuts to attendance and assignments, and <strong>grade feedback notifications</strong> when students accept, reject, or comment on published marks.</p>
+<p><strong>Steps:</strong></p>
+<ol>
+<li>After login, read priority announcements.</li>
+<li>Use section cards or lists to jump to a class.</li>
+<li>If you see <strong>grade feedback</strong> alerts, open them to read student notes; use <strong>mark read</strong> when you have handled them (exact control names follow the live UI).</li>
+</ol>
+<h3>Schedule — <code>/schedule/</code></h3>
+<p><strong>Purpose:</strong> Your teaching periods and sections in order.</p>
+<p><strong>Steps:</strong></p>
+<ol>
+<li>Open <strong>Schedule</strong> from the navigation.</li>
+<li>Use it to confirm which room and period comes next; cross-check with the master schedule if something looks wrong and contact an administrator.</li>
+</ol>
+<h3>Class list — <code>/sections/</code></h3>
+<p><strong>Purpose:</strong> All sections you may access; open one for roster, attendance, and assignments.</p>
+<p><strong>Steps:</strong></p>
+<ol>
+<li>Click <strong>Classes</strong> or <strong>Sections</strong> (wording depends on nav labels).</li>
+<li>Choose your section. You land on <strong>section detail</strong> with enrollments.</li>
+</ol>
+<h3>Section detail and roster export</h3>
+<p><strong>On the section page:</strong></p>
+<ul>
+<li>See enrolled students and quick actions your school configured.</li>
+<li>Download <strong>roster CSV</strong> from the roster export URL (from section detail: pattern <strong><code>/sections/&lt;section_id&gt;/roster.csv</code></strong>). Use it for mail merge or offline lists <strong>in line with privacy policy</strong>.</li>
+</ul>
+<h3>Attendance — <code>/sections/&lt;section_id&gt;/attendance/</code></h3>
+<p><img src="images/fig-04-attendance-grades-flow.svg" alt="Flow from section to attendance and grades"></p>
+<p><strong>Purpose:</strong> Record <strong>one status per student per calendar date</strong> for this section.</p>
+<p><strong>Detailed steps:</strong></p>
+<ol>
+<li>Open the section → <strong>Attendance</strong>.</li>
+<li>Choose the <strong>date</strong> (today or another instructional day) using the date control or <code>?date=YYYY-MM-DD</code> in the URL if you use bookmarks.</li>
+<li>For each student, set <strong>Present</strong>, <strong>Absent</strong>, <strong>Tardy</strong>, or <strong>Excused</strong> (exact labels match the live form).</li>
+<li>Optionally use <strong>mark all</strong> to set every student to the same status, then adjust individuals.</li>
+<li>Click <strong>Save</strong>. The system stores <strong>who</strong> saved the sheet (<code>recorded_by</code>) for audit purposes.</li>
+<li>Repeat for another date as needed; each date is stored separately.</li>
+</ol>
+<h3>Assignments — <code>/sections/&lt;section_id&gt;/assignments/</code></h3>
+<p><strong>Purpose:</strong> Create and manage assignments (title, points, due date, assessment type, optional handout file, optional term linkage).</p>
+<p><strong>Steps:</strong></p>
+<ol>
+<li>Open <strong>Assignments</strong> from the section.</li>
+<li>Click <strong>Add assignment</strong> (or equivalent).</li>
+<li>Fill in <strong>title</strong>, <strong>max points</strong>, <strong>assessment type</strong>, optional <strong>due date</strong>, <strong>description</strong>, and optional <strong>term</strong>.</li>
+<li>Upload a <strong>handout</strong> if students should download a file from the portal.</li>
+<li>Save. Edit later via <strong><code>/assignments/&lt;assignment_id&gt;/edit/</code></strong> if dates or points change.</li>
+</ol>
+<h3>Grade sheet — <code>/assignments/&lt;assignment_id&gt;/grades/</code></h3>
+<p><img src="images/fig-05-grade-publish-student.svg" alt="Publishing grades and student responses"></p>
+<p><strong>Purpose:</strong> Enter <strong>points</strong> and optional <strong>per-student comments</strong>, control <strong>whether students see scores</strong>, optionally <strong>import Excel</strong>, and export CSV.</p>
+<p><strong>Manual entry:</strong></p>
+<ol>
+<li>Open <strong>Grades</strong> from the assignment row on the section’s assignment list.</li>
+<li>For each student row, type <strong>points</strong> (blank usually means no grade / clear grade — confirm with your school’s policy).</li>
+<li>Add optional <strong>comment</strong> text.</li>
+<li>Click <strong>Save grades</strong>. You may save many times while grading.</li>
+</ol>
+<p><strong>Publishing:</strong></p>
+<ul>
+<li>Find <strong>Grades published</strong> (checkbox) on the same page.</li>
+<li>When <strong>unchecked</strong>, students typically do <strong>not</strong> see scores for this assignment on the portal.</li>
+<li>When <strong>checked</strong>, published scores appear on <strong><code>/my/</code></strong> and class pages.</li>
+<li>New assignments may default to published — turn publishing off while entering marks if you want them hidden until you are ready.</li>
+</ul>
+<p><strong>Excel import (.xlsx):</strong></p>
+<ol>
+<li>Prepare a spreadsheet whose <strong>first row</strong> contains headers: <strong><code>student_id</code></strong>, <strong><code>points</code></strong>, and optionally <strong><code>comment</code></strong>.</li>
+<li><strong>Student IDs</strong> must match roster IDs exactly.</li>
+<li>On the grade sheet, use the <strong>file upload</strong> control and submit. Empty <strong>points</strong> can clear a student’s grade for that assignment.</li>
+<li>The server needs the <strong>openpyxl</strong> library (installed on the school server for you).</li>
+</ol>
+<p><strong>Export:</strong> Use <strong>Export CSV</strong> for this assignment’s gradebook if you need a spreadsheet backup.</p>
+<p><strong>Student responses:</strong></p>
+<ul>
+<li>Columns such as <strong>Student response</strong> and <strong>Student → teacher</strong> show accept/reject and notes.</li>
+<li>If you <strong>change points or the teacher comment</strong> after a student responded, their acknowledgment may reset to <strong>pending</strong> so they review again.</li>
+</ul>
+<h3>Notifications from students</h3>
+<p>When a student <strong>rejects</strong> a mark or leaves a <strong>note</strong> (including on accept), you should see an alert on <strong>Dashboard</strong>. Open the notification, read the message, and work with the student or office as needed. Mark notifications read when processed.</p>
+<h3>What teachers do not see</h3>
+<ul>
+<li>Other teachers’ sections (for teaching actions), unless your deployment grants extra access.</li>
+<li><strong><code>/analytics/</code></strong> — that dashboard is <strong>administrator-only</strong>.</li>
+</ul>
+<hr>
+<h2>Administrator guide</h2>
+<p>Administrators manage <strong>rosters, catalog, configuration, communication, discipline, and user accounts</strong>. Superusers behave as administrators in the app.</p>
+<p><img src="images/fig-06-admin-overview.svg" alt="Administrator areas (conceptual)"></p>
+<h3>Dashboard — <code>/</code></h3>
+<p><strong>Extras compared to teachers</strong> may include enrollment summaries, chronic absence highlights, open incident counts, current terms, and quick links across <strong>all</strong> sections (depending on data and theme).</p>
+<h3>Students — <code>/students/</code></h3>
+<p><strong>List and search:</strong> Browse the student roster; open a student for detail.</p>
+<p><strong>Add student:</strong> <code>/students/add/</code> — enter demographic and roster fields. <strong>Gender</strong> in current versions is <strong>Female</strong> or <strong>Male</strong> only (legacy values may have been migrated).</p>
+<p><strong>Edit / delete:</strong> Use links from the student detail page. Deletion may be restricted by school policy; confirm before removing records.</p>
+<p><strong>CSV export:</strong> <strong><code>/students/export.csv</code></strong> — downloads the student list for reporting (handle per FERPA / local privacy rules).</p>
+<p><strong>Transcript (staff):</strong> From student detail, open <strong>Transcript</strong> (<code>/students/&lt;id&gt;/transcript/</code>) for a staff view of progress.</p>
+<p><strong>Student portal account:</strong> From the student record, use <strong>Portal setup</strong> (<code>/students/&lt;id&gt;/portal/</code>) to link a <strong>User</strong> with role <strong>Student</strong> to this <strong>Student</strong> record. Without this link, the pupil cannot use <code>/my/…</code>.</p>
+<h3>Teachers — <code>/teachers/</code></h3>
+<p><strong>List:</strong> <code>/teachers/</code><br>
+<strong>Add:</strong> <code>/teachers/add/</code> — creates the user and teacher profile; initial password is set in the admin workflow.<br>
+<strong>Detail / edit:</strong> <code>/teachers/&lt;id&gt;/</code>, <code>/teachers/&lt;id&gt;/edit/</code></p>
+<p>Ensure each teacher’s user account uses role <strong>Teacher</strong> so section restrictions apply correctly.</p>
+<h3>Subjects — <code>/subjects/</code></h3>
+<p>Maintain the <strong>course catalog</strong> (codes, names). Add, edit, or retire subjects as the curriculum changes.</p>
+<h3>Sections (classes) — <code>/sections/</code></h3>
+<p><strong>Create:</strong> <code>/sections/add/</code> — assign <strong>subject</strong>, <strong>teacher</strong>, <strong>school year</strong>, <strong>period</strong>, optional <strong>room</strong> and <strong>homeroom label</strong>, <strong>max students</strong>, and section <strong>name</strong> as your school names classes.</p>
+<p><strong>Enroll students:</strong> Section detail → <strong>Enroll</strong> (<code>/sections/&lt;id&gt;/enroll/</code>). Add or remove enrollments carefully; grade and attendance data are tied to enrollments.</p>
+<p><strong>Roster CSV:</strong> <code>/sections/&lt;id&gt;/roster.csv</code></p>
+<p><strong>Shortcut:</strong> <strong>New class</strong> in the header (when shown) jumps to section creation.</p>
+<h3>Academic configuration</h3>
+<table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Typical path</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Terms</td>
+<td><code>/academic/terms/</code></td>
+<td>Fall/Spring windows; assignments may reference a term</td>
+</tr>
+<tr>
+<td>Assessment types</td>
+<td><code>/academic/assessment-types/</code></td>
+<td>Labels like Homework, Quiz, Project</td>
+</tr>
+<tr>
+<td>Calendar</td>
+<td><code>/academic/calendar/</code></td>
+<td>School events with audience: staff, students, or everyone</td>
+</tr>
+<tr>
+<td>Group types</td>
+<td><code>/academic/group-types/</code></td>
+<td>Club, Sports, Advisory, etc.</td>
+</tr>
+<tr>
+<td>Groups</td>
+<td><code>/academic/groups/</code></td>
+<td>Rosters of students per group for a year</td>
+</tr>
+</tbody>
+</table>
+<h3>Announcements — <code>/announcements/</code></h3>
+<p>Create posts with rich text. Control <strong>staff visibility</strong>, <strong>pin</strong> important items, optional <strong>expiry</strong>, and <strong>visible to students</strong> when students should see the post on the portal.</p>
+<h3>Discipline (incidents) — <code>/incidents/</code></h3>
+<p>Create <strong>incidents</strong> linked to a <strong>student</strong> and optionally a <strong>related section</strong>. Track categories, severity, narrative, and <strong>resolved</strong> status. The dashboard can surface <strong>open</strong> counts for follow-up.</p>
+<h3>Set another user’s password</h3>
+<p>Use <strong><code>/users/&lt;user_pk&gt;/set-password/</code></strong> for staff/student users per your policy. The view prevents unsafe escalation against superuser accounts — follow local IT rules.</p>
+<h3>Django admin — <code>/admin/</code></h3>
+<p>Power users with <strong><code>is_staff</code></strong> and permissions can edit raw models. Day-to-day work should stay in the Tailwind <strong>school</strong> UI; use <code>/admin/</code> for bulk fixes or rare data repair.</p>
+<hr>
+<h2>Analytics (administrators only)</h2>
+<p><strong>URL:</strong> <strong><code>/analytics/</code></strong><br>
+Non-administrators receive <strong>404</strong> — access is enforced in code.</p>
+<p><img src="images/fig-07-analytics-dashboard.svg" alt="Analytics dashboard (conceptual)"></p>
+<p><strong>Steps:</strong></p>
+<ol>
+<li>Sign in as an <strong>administrator</strong> (or superuser).</li>
+<li>Open <strong>Analytics</strong> from the navigation (if present) or browse to <code>/analytics/</code>.</li>
+<li>Choose <strong>term</strong>, <strong>subject</strong>, and adjust <strong>threshold</strong> sliders (e.g. passing grade, honor roll) as needed.</li>
+<li>Review <strong>grade distributions</strong>, <strong>gender breakdown</strong>, <strong>section performance</strong>, <strong>at-risk</strong> and <strong>honor</strong> lists, <strong>attendance</strong> summaries, and <strong>incident</strong> summaries (exact widgets match the live deployment).</li>
+<li>To download data, append <strong><code>?export=csv</code></strong> to the analytics URL <strong>including your current filter query string</strong> so the export matches what you see on screen.</li>
+</ol>
+<hr>
+<h2>Appendix: quick URL reference</h2>
+<table>
+<thead>
+<tr>
+<th>Path</th>
+<th>Who</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/login/</code></td>
+<td>All</td>
+<td>Sign in</td>
+</tr>
+<tr>
+<td><code>/logout/</code></td>
+<td>All</td>
+<td>Sign out (POST)</td>
+</tr>
+<tr>
+<td><code>/</code></td>
+<td>Staff</td>
+<td>Dashboard</td>
+</tr>
+<tr>
+<td><code>/my/</code></td>
+<td>Student</td>
+<td>Portal home</td>
+</tr>
+<tr>
+<td><code>/my/schedule/</code></td>
+<td>Student</td>
+<td>Schedule</td>
+</tr>
+<tr>
+<td><code>/my/transcript/</code></td>
+<td>Student</td>
+<td>Transcript-style grades</td>
+</tr>
+<tr>
+<td><code>/my/class/&lt;enrollment_id&gt;/</code></td>
+<td>Student</td>
+<td>One class detail</td>
+</tr>
+<tr>
+<td><code>/my/grades/&lt;grade_id&gt;/respond/</code></td>
+<td>Student</td>
+<td>POST accept/reject (form on portal)</td>
+</tr>
+<tr>
+<td><code>/schedule/</code></td>
+<td>Staff</td>
+<td>Teacher schedule</td>
+</tr>
+<tr>
+<td><code>/sections/</code></td>
+<td>Staff</td>
+<td>Section list</td>
+</tr>
+<tr>
+<td><code>/sections/&lt;id&gt;/attendance/</code></td>
+<td>Staff</td>
+<td>Attendance grid</td>
+</tr>
+<tr>
+<td><code>/sections/&lt;id&gt;/assignments/</code></td>
+<td>Staff</td>
+<td>Assignments</td>
+</tr>
+<tr>
+<td><code>/assignments/&lt;id&gt;/grades/</code></td>
+<td>Staff</td>
+<td>Grade sheet + publish + Excel</td>
+</tr>
+<tr>
+<td><code>/students/</code></td>
+<td>Admin-focused</td>
+<td>Students</td>
+</tr>
+<tr>
+<td><code>/teachers/</code></td>
+<td>Admin-focused</td>
+<td>Teachers</td>
+</tr>
+<tr>
+<td><code>/subjects/</code></td>
+<td>Staff</td>
+<td>Subjects</td>
+</tr>
+<tr>
+<td><code>/academic/terms/</code></td>
+<td>Staff</td>
+<td>Terms</td>
+</tr>
+<tr>
+<td><code>/announcements/</code></td>
+<td>Staff</td>
+<td>Announcements</td>
+</tr>
+<tr>
+<td><code>/incidents/</code></td>
+<td>Staff</td>
+<td>Discipline</td>
+</tr>
+<tr>
+<td><code>/analytics/</code></td>
+<td>Admin only</td>
+<td>Analytics</td>
+</tr>
+<tr>
+<td><code>/admin/</code></td>
+<td>Staff (permissions)</td>
+<td>Django admin</td>
+</tr>
+</tbody>
+</table>
+<p>Full routing lives in <code>school/urls.py</code> and <code>analytics/urls.py</code>.</p>
+<hr>
+<h2>Appendix: demo accounts (development)</h2>
+<p>When <strong><code>python manage.py seed_school</code></strong> has been run on a <strong>development</strong> database, typical accounts include:</p>
+<table>
+<thead>
+<tr>
+<th>Username</th>
+<th>Password</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>admin</code></td>
+<td><code>admin123</code></td>
+<td>Superuser / administrator</td>
+</tr>
+<tr>
+<td><code>mgarcia</code></td>
+<td><code>teacher123</code></td>
+<td>Teacher</td>
+</tr>
+<tr>
+<td><code>jchen</code></td>
+<td><code>teacher123</code></td>
+<td>Teacher</td>
+</tr>
+<tr>
+<td><code>jlee</code></td>
+<td><code>student123</code></td>
+<td>Student portal (if created)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Never use default passwords in production.</strong> Change all credentials before go-live.</p>
+<p>Optional demo helper for the student portal:</p>
+<pre><code class="language-bash">python manage.py ensure_student_portal_demo
+</code></pre>
+<p>(Links sample published grades for the demo student when available.)</p>
+<hr>
+<h2>Appendix: troubleshooting</h2>
+<table>
+<thead>
+<tr>
+<th>Problem</th>
+<th>What to try</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Student lands on staff UI or vice versa</td>
+<td>Role on the <strong>User</strong> must be <strong>Student</strong> vs <strong>Teacher</strong>/<strong>Administrator</strong>; students need portal link on <strong>Student</strong> record.</td>
+</tr>
+<tr>
+<td>Student sees no grade</td>
+<td>Assignment may be <strong>unpublished</strong>; or no points entered yet.</td>
+</tr>
+<tr>
+<td>Teacher cannot see a section</td>
+<td>Teacher must be the <strong>assigned teacher</strong> on that section.</td>
+</tr>
+<tr>
+<td>Analytics 404</td>
+<td>Only <strong>administrators</strong> (and superusers) may access <code>/analytics/</code>.</td>
+</tr>
+<tr>
+<td>Styles look broken</td>
+<td>After CSS changes, ops runs <strong><code>python manage.py tailwind build</code></strong>.</td>
+</tr>
+<tr>
+<td>Session / database errors</td>
+<td>Server operator runs <strong><code>python manage.py migrate</code></strong>.</td>
+</tr>
+<tr>
+<td>CSRF or 403 on login in production</td>
+<td>Check HTTPS, <code>DJANGO_CSRF_TRUSTED_ORIGINS</code>, and <code>ALLOWED_HOSTS</code>.</td>
+</tr>
+</tbody>
+</table>
+<p>For deeper technical detail, see <strong>SYSTEM_GUIDE.md</strong> §24 (Troubleshooting) and the rest of that document.</p>
+<hr>
+<p><em>End of user manual. Figures are illustrative; refer to the live system for exact labels and layout.</em></p>
+
+</body>
+</html>

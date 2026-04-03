@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" viewBox="0 0 640 400">
+  <rect width="640" height="400" fill="#f0fdf4" rx="12"/>
+  <text x="320" y="36" text-anchor="middle" fill="#14532d" font-family="system-ui,sans-serif" font-size="15" font-weight="700">Administrator  main areas</text>
+  <rect x="24" y="56" width="180" height="100" fill="#fff" rx="10" stroke="#86efac"/>
+  <text x="40" y="86" fill="#166534" font-family="system-ui,sans-serif" font-size="12" font-weight="600">People</text>
+  <text x="40" y="108" fill="#3f6212" font-family="system-ui,sans-serif" font-size="10">Students, Teachers</text>
+  <text x="40" y="128" fill="#3f6212" font-family="system-ui,sans-serif" font-size="10">Portal setup, passwords</text>
+  <rect x="220" y="56" width="180" height="100" fill="#fff" rx="10" stroke="#86efac"/>
+  <text x="236" y="86" fill="#166534" font-family="system-ui,sans-serif" font-size="12" font-weight="600">Catalog &amp; classes</text>
+  <text x="236" y="108" fill="#3f6212" font-family="system-ui,sans-serif" font-size="10">Subjects, Sections, Enroll</text>
+  <text x="236" y="128" fill="#3f6212" font-family="system-ui,sans-serif" font-size="10">New class shortcut in header</text>
+  <rect x="416" y="56" width="200" height="100" fill="#fff" rx="10" stroke="#86efac"/>
+  <text x="432" y="86" fill="#166534" font-family="system-ui,sans-serif" font-size="12" font-weight="600">Academic</text>
+  <text x="432" y="108" fill="#3f6212" font-family="system-ui,sans-serif" font-size="10">Terms, Assessment types</text>
+  <text x="432" y="128" fill="#3f6212" font-family="system-ui,sans-serif" font-size="10">Calendar, Group types &amp; groups</text>
+  <rect x="24" y="172" width="280" height="100" fill="#fff" rx="10" stroke="#6ee7b7"/>
+  <text x="40" y="202" fill="#065f46" font-family="system-ui,sans-serif" font-size="12" font-weight="600">Operations</text>
+  <text x="40" y="224" fill="#047857" font-family="system-ui,sans-serif" font-size="10">Announcements, Incidents (discipline)</text>
+  <text x="40" y="244" fill="#047857" font-family="system-ui,sans-serif" font-size="10">Exports: student CSV, rosters, grade CSV</text>
+  <rect x="320" y="172" width="296" height="100" fill="#ecfdf5" rx="10" stroke="#34d399"/>
+  <text x="336" y="202" fill="#065f46" font-family="system-ui,sans-serif" font-size="12" font-weight="600">Analytics</text>
+  <text x="336" y="224" fill="#047857" font-family="system-ui,sans-serif" font-size="10">Separate app: /analytics/</text>
+  <text x="336" y="244" fill="#047857" font-family="system-ui,sans-serif" font-size="10">Filters, KPIs, at-risk / honor, CSV export</text>
+  <rect x="24" y="288" width="592" height="92" fill="#fff" rx="10" stroke="#a7f3d0"/>
+  <text x="40" y="318" fill="#0f172a" font-family="system-ui,sans-serif" font-size="12" font-weight="600">Django admin /admin/</text>
+  <text x="40" y="340" fill="#475569" font-family="system-ui,sans-serif" font-size="10">Power users: raw model access, bulk edits. Day-to-day work uses the main school UI.</text>
+  <text x="40" y="360" fill="#475569" font-family="system-ui,sans-serif" font-size="10">Superuser accounts are treated as administrators in the app.</text>
+</svg>

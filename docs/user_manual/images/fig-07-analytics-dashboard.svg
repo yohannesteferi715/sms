@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="340" viewBox="0 0 640 340">
+  <rect width="640" height="340" fill="#fdf4ff" rx="12"/>
+  <rect x="0" y="0" width="640" height="44" fill="#701a75"/>
+  <text x="24" y="29" fill="#fff" font-family="system-ui,sans-serif" font-size="14" font-weight="700">Analytics (administrators only)</text>
+  <text x="480" y="29" fill="#f5d0fe" font-family="system-ui,sans-serif" font-size="11">/analytics/</text>
+  <rect x="20" y="58" width="600" height="56" fill="#fff" rx="10" stroke="#e9d5ff"/>
+  <text x="36" y="82" fill="#581c87" font-family="system-ui,sans-serif" font-size="11" font-weight="600">Filters</text>
+  <text x="36" y="100" fill="#6b7280" font-family="system-ui,sans-serif" font-size="10">Academic term · Subject · Threshold sliders (passing, honor roll)</text>
+  <rect x="20" y="126" width="288" height="90" fill="#fff" rx="10" stroke="#ddd6fe"/>
+  <text x="36" y="156" fill="#4c1d95" font-family="system-ui,sans-serif" font-size="11" font-weight="600">Grade insights</text>
+  <text x="36" y="178" fill="#6b7280" font-family="system-ui,sans-serif" font-size="10">Distributions, gender breakdown, section means</text>
+  <rect x="324" y="126" width="296" height="90" fill="#fff" rx="10" stroke="#ddd6fe"/>
+  <text x="340" y="156" fill="#4c1d95" font-family="system-ui,sans-serif" font-size="11" font-weight="600">Lists</text>
+  <text x="340" y="178" fill="#6b7280" font-family="system-ui,sans-serif" font-size="10">At-risk students · Honor roll · Attendance overview</text>
+  <rect x="20" y="228" width="600" height="96" fill="#faf5ff" rx="10" stroke="#c084fc"/>
+  <text x="36" y="258" fill="#5b21b6" font-family="system-ui,sans-serif" font-size="11" font-weight="600">Export</text>
+  <text x="36" y="280" fill="#6b21a8" font-family="system-ui,sans-serif" font-size="10">Append ?export=csv to the analytics URL (with current query filters) for a downloadable bundle.</text>
+  <text x="36" y="302" fill="#7c3aed" font-family="system-ui,sans-serif" font-size="10">Non-admins receive 404 on /analytics/  access is role-guarded.</text>
+</svg>

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="420" viewBox="0 0 640 420">
+  <rect width="640" height="420" fill="#faf5ff" rx="12"/>
+  <rect x="0" y="0" width="200" height="420" fill="#fafafa" stroke="#e5e5e5"/>
+  <text x="20" y="36" fill="#581c87" font-family="system-ui,sans-serif" font-size="11" font-weight="700">NAV</text>
+  <text x="20" y="62" fill="#525252" font-family="system-ui,sans-serif" font-size="11">Dashboard</text>
+  <text x="20" y="86" fill="#525252" font-family="system-ui,sans-serif" font-size="11">Schedule</text>
+  <text x="20" y="110" fill="#525252" font-family="system-ui,sans-serif" font-size="11">Classes (sections)</text>
+  <text x="20" y="134" fill="#525252" font-family="system-ui,sans-serif" font-size="11">Students · Teachers (if allowed)</text>
+  <rect x="210" y="16" width="414" height="48" fill="#fff" rx="10" stroke="#e9d5ff"/>
+  <text x="226" y="46" fill="#6b21a8" font-family="system-ui,sans-serif" font-size="15" font-weight="700">Teacher dashboard</text>
+  <rect x="210" y="78" width="200" height="100" fill="#fff" rx="10" stroke="#ddd6fe"/>
+  <text x="226" y="108" fill="#0f172a" font-family="system-ui,sans-serif" font-size="12" font-weight="600">Your sections</text>
+  <text x="226" y="132" fill="#64748b" font-family="system-ui,sans-serif" font-size="10">Quick links: roster, attendance, assignments</text>
+  <rect x="424" y="78" width="200" height="100" fill="#fef3c7" rx="10" stroke="#fcd34d"/>
+  <text x="440" y="108" fill="#92400e" font-family="system-ui,sans-serif" font-size="12" font-weight="600">Grade feedback</text>
+  <text x="440" y="132" fill="#78350f" font-family="system-ui,sans-serif" font-size="10">Alerts when students accept/reject or leave a note</text>
+  <rect x="210" y="192" width="414" height="100" fill="#fff" rx="10" stroke="#e2e8f0"/>
+  <text x="226" y="222" fill="#0f172a" font-family="system-ui,sans-serif" font-size="12" font-weight="600">Announcements</text>
+  <text x="226" y="246" fill="#64748b" font-family="system-ui,sans-serif" font-size="10">School-wide posts for staff (and students if flagged)</text>
+  <rect x="210" y="306" width="414" height="94" fill="#ecfdf5" rx="10" stroke="#a7f3d0"/>
+  <text x="226" y="336" fill="#065f46" font-family="system-ui,sans-serif" font-size="12" font-weight="600">Typical day</text>
+  <text x="226" y="358" fill="#047857" font-family="system-ui,sans-serif" font-size="10">1) Open section  2) Attendance  3) Assignments  4) Grades / publish</text>
+</svg>

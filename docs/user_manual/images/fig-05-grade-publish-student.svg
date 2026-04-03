@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360">
+  <rect width="640" height="360" fill="#fffbeb" rx="12"/>
+  <text x="320" y="34" text-anchor="middle" fill="#78350f" font-family="system-ui,sans-serif" font-size="15" font-weight="700">Grades: publish and student response</text>
+  <rect x="32" y="58" width="260" height="200" fill="#fff" rx="10" stroke="#fbbf24"/>
+  <text x="48" y="88" fill="#92400e" font-family="system-ui,sans-serif" font-size="12" font-weight="600">Teacher: grade sheet</text>
+  <text x="48" y="112" fill="#57534e" font-family="system-ui,sans-serif" font-size="10">Enter points &amp; optional comment per student</text>
+  <text x="48" y="132" fill="#57534e" font-family="system-ui,sans-serif" font-size="10">Save grades (can save many times)</text>
+  <rect x="48" y="148" width="200" height="28" fill="#fef9c3" rx="6" stroke="#eab308"/>
+  <text x="56" y="167" fill="#854d0e" font-family="system-ui,sans-serif" font-size="10" font-weight="600">Grades published  / </text>
+  <text x="48" y="198" fill="#57534e" font-family="system-ui,sans-serif" font-size="10">Excel .xlsx import: columns student_id, points, comment</text>
+  <text x="48" y="218" fill="#57534e" font-family="system-ui,sans-serif" font-size="10">Changing points resets student response to pending</text>
+  <rect x="348" y="58" width="260" height="200" fill="#fff" rx="10" stroke="#34d399"/>
+  <text x="364" y="88" fill="#065f46" font-family="system-ui,sans-serif" font-size="12" font-weight="600">Student: portal / class</text>
+  <text x="364" y="112" fill="#57534e" font-family="system-ui,sans-serif" font-size="10">Sees published scores only</text>
+  <text x="364" y="132" fill="#57534e" font-family="system-ui,sans-serif" font-size="10">Accept mark · Reject mark · Note to teacher</text>
+  <text x="364" y="158" fill="#047857" font-family="system-ui,sans-serif" font-size="10">Reject or note ’ teacher dashboard notification</text>
+  <rect x="32" y="278" width="576" height="62" fill="#ecfeff" rx="10" stroke="#22d3ee"/>
+  <text x="48" y="304" fill="#0e7490" font-family="system-ui,sans-serif" font-size="11" font-weight="600">Privacy</text>
+  <text x="48" y="324" fill="#155e75" font-family="system-ui,sans-serif" font-size="10">Unpublished assignments stay hidden on the student portal until you publish.</text>
+</svg>

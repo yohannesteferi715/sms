@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="320" viewBox="0 0 640 320">
+  <rect width="640" height="320" fill="#f1f5f9" rx="12"/>
+  <text x="320" y="36" text-anchor="middle" fill="#0f172a" font-family="system-ui,sans-serif" font-size="15" font-weight="700">From class section to attendance &amp; grades</text>
+  <rect x="40" y="70" width="120" height="56" fill="#3b82f6" rx="10"/>
+  <text x="100" y="104" text-anchor="middle" fill="#fff" font-family="system-ui,sans-serif" font-size="11" font-weight="600">Section detail</text>
+  <path d="M170 98 L210 98" stroke="#64748b" stroke-width="2" marker-end="url(#a)"/>
+  <rect x="220" y="70" width="120" height="56" fill="#6366f1" rx="10"/>
+  <text x="280" y="98" text-anchor="middle" fill="#fff" font-family="system-ui,sans-serif" font-size="11" font-weight="600">Attendance</text>
+  <text x="280" y="114" text-anchor="middle" fill="#e0e7ff" font-family="system-ui,sans-serif" font-size="9">Pick date, statuses, Save</text>
+  <path d="M350 98 L390 98" stroke="#64748b" stroke-width="2" marker-end="url(#a)"/>
+  <rect x="400" y="70" width="120" height="56" fill="#8b5cf6" rx="10"/>
+  <text x="460" y="98" text-anchor="middle" fill="#fff" font-family="system-ui,sans-serif" font-size="11" font-weight="600">Assignments</text>
+  <path d="M460 134 L460 164" stroke="#64748b" stroke-width="2" marker-end="url(#a)"/>
+  <rect x="400" y="174" width="120" height="56" fill="#a855f7" rx="10"/>
+  <text x="460" y="202" text-anchor="middle" fill="#fff" font-family="system-ui,sans-serif" font-size="11" font-weight="600">Grades</text>
+  <text x="460" y="218" text-anchor="middle" fill="#f3e8ff" font-family="system-ui,sans-serif" font-size="9">Points, comments, Publish</text>
+  <defs><marker id="a" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#64748b"/></marker></defs>
+  <rect x="40" y="200" width="340" height="88" fill="#fff" rx="10" stroke="#cbd5e1"/>
+  <text x="56" y="230" fill="#334155" font-family="system-ui,sans-serif" font-size="11" font-weight="600">Teacher tip</text>
+  <text x="56" y="252" fill="#64748b" font-family="system-ui,sans-serif" font-size="10">URLs follow pattern: /sections/&lt;id&gt;/attendance/ and /sections/&lt;id&gt;/assignments/</text>
+  <text x="56" y="272" fill="#64748b" font-family="system-ui,sans-serif" font-size="10">then /assignments/&lt;id&gt;/grades/ for the grade sheet.</text>
+</svg>
