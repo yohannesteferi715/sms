@@ -748,3 +748,23 @@ class LearningTaskSubmission(models.Model):
             raise ValidationError({'points': 'Mark cannot exceed the task maximum.'})
         if self.points is not None and self.points < 0:
             raise ValidationError({'points': 'Mark cannot be negative.'})
+
+
+class StudentTaskNotification(models.Model):
+    class Kind(models.TextChoices):
+        PUBLISHED = 'published', 'New task'
+        DEADLINE = 'deadline', 'Deadline approaching'
+        GRADED = 'graded', 'Submission graded'
+
+    enrollment = models.ForeignKey(AnnualEnrollment, on_delete=models.CASCADE, related_name='task_notifications')
+    task = models.ForeignKey(AnnualLearningTask, on_delete=models.CASCADE, related_name='notifications')
+    kind = models.CharField(max_length=16, choices=Kind.choices)
+    created_at = models.DateTimeField(auto_now_add=True)
+    read = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ['-created_at']
+        constraints = [models.UniqueConstraint(fields=['enrollment', 'task', 'kind'], name='unique_task_notice_per_enrollment_kind')]
+
+    def __str__(self):
+        return f'{self.get_kind_display()}: {self.task.title} · {self.enrollment.student}'

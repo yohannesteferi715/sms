@@ -13,7 +13,7 @@ from django.utils import timezone
 from ..forms.learning_forms import AnnualLearningTaskForm, LearningTaskSubmissionForm
 from ..models import (
     AnnualEnrollment, AnnualLearningTask, AssessmentMark, LearningTaskSubmission,
-    ClassSubject,
+    ClassSubject, StudentTaskNotification,
 )
 from ..annual_results import annual_result
 from .access import require_portal_student
@@ -26,6 +26,17 @@ def _teacher_offerings(user):
         return ClassSubject.objects.filter(teacher=user.teacher_profile).select_related('academic_class', 'subject')
     except ObjectDoesNotExist:
         return ClassSubject.objects.none()
+
+
+def _notify_enrolled_students(task, kind):
+    enrollments = AnnualEnrollment.objects.filter(
+        academic_class=task.class_subject.academic_class,
+        status=AnnualEnrollment.Status.ACTIVE,
+    )
+    StudentTaskNotification.objects.bulk_create([
+        StudentTaskNotification(enrollment=enrollment, task=task, kind=kind)
+        for enrollment in enrollments
+    ], ignore_conflicts=True)
 
 
 @login_required
@@ -46,6 +57,8 @@ def teacher_task_list(request):
         except ValidationError as exc:
             form.add_error(None, exc)
         else:
+            if task.published:
+                _notify_enrolled_students(task, StudentTaskNotification.Kind.PUBLISHED)
             messages.success(request, 'Assignment or homework saved.')
             return redirect('school:teacher_task_list')
     return render(request, 'school/teacher_task_list.html', {'tasks': tasks, 'form': form})
@@ -60,11 +73,14 @@ def teacher_task_edit(request, pk):
         raise Http404()
     form = AnnualLearningTaskForm(request.POST or None, request.FILES or None, instance=task, offerings=_teacher_offerings(request.user))
     if request.method == 'POST' and form.is_valid():
+        was_published = task.published
         updated = form.save(commit=False)
         if updated.class_subject_id not in _teacher_offerings(request.user).values_list('pk', flat=True):
             raise Http404()
         updated.full_clean()
         updated.save()
+        if updated.published and not was_published:
+            _notify_enrolled_students(updated, StudentTaskNotification.Kind.PUBLISHED)
         messages.success(request, 'Assignment or homework updated.')
         return redirect('school:teacher_task_list')
     return render(request, 'school/learning_task_form.html', {'form': form, 'task': task})
@@ -105,6 +121,11 @@ def student_learning_tasks(request, kind):
     ).select_related('class_subject__subject', 'class_subject__teacher__user', 'class_subject__academic_class', 'term').order_by('-assigned_on'))
     enrollment_by_class = {e.academic_class_id: e for e in eligible}
     submissions = {s.task_id: s for s in LearningTaskSubmission.objects.filter(enrollment__in=eligible)}
+    approaching = [task for task in tasks if task.due_date and 0 <= (task.due_date - date.today()).days <= 2 and task.pk not in submissions]
+    for task in approaching:
+        enrollment = enrollment_by_class.get(task.class_subject.academic_class_id)
+        if enrollment:
+            StudentTaskNotification.objects.get_or_create(enrollment=enrollment, task=task, kind=StudentTaskNotification.Kind.DEADLINE)
     rows = []
     for task in tasks:
         submission = submissions.get(task.pk)
@@ -117,9 +138,11 @@ def student_learning_tasks(request, kind):
             status = 'Pending'
         rows.append({'task': task, 'submission': submission, 'enrollment': enrollment_by_class[task.class_subject.academic_class_id], 'status': status})
     years = sorted({e.academic_class.school_year for e in enrollments}, reverse=True)
+    notifications = StudentTaskNotification.objects.filter(enrollment__in=eligible, read=False).select_related('task')[:10]
     return render(request, 'school/student_learning_tasks.html', {
         'kind': kind, 'rows': rows, 'years': years, 'selected_year': year,
         'title': 'Homework' if kind == AnnualLearningTask.Kind.HOMEWORK else 'Assignments',
+        'notifications': notifications,
     })
 
 
@@ -254,6 +277,11 @@ def teacher_task_submissions(request, pk):
             mark.points = sub.points
             mark.full_clean()
             mark.save()
+        StudentTaskNotification.objects.update_or_create(
+            enrollment=sub.enrollment, task=task,
+            kind=StudentTaskNotification.Kind.GRADED,
+            defaults={'read': False},
+        )
         messages.success(request, 'Submission graded and completed.')
         return redirect('school:teacher_task_submissions', pk=task.pk)
     return render(request, 'school/teacher_task_submissions.html', {'task': task, 'submissions': submissions})

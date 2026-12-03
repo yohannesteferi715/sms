@@ -20,6 +20,7 @@ from .models import (
     GradeFeedbackNotification,
     LearningTaskSubmission,
     PromotionRule,
+    StudentTaskNotification,
     SchoolCalendarEvent,
     Student,
     StudentGroup,
@@ -171,6 +172,12 @@ class AnnualLearningTaskAdmin(admin.ModelAdmin):
 class LearningTaskSubmissionAdmin(admin.ModelAdmin):
     list_display = ('task', 'enrollment', 'status', 'points', 'submitted_at')
     list_filter = ('status', 'task__kind')
+
+
+@admin.register(StudentTaskNotification)
+class StudentTaskNotificationAdmin(admin.ModelAdmin):
+    list_display = ('enrollment', 'task', 'kind', 'created_at', 'read')
+    list_filter = ('kind', 'read')
 
 
 @admin.register(Assignment)

@@ -17,6 +17,7 @@ from school.models import (
     ClassSubject,
     PromotionRule,
     LearningTaskSubmission,
+    StudentTaskNotification,
     Student,
     Subject,
     TeacherProfile,
@@ -157,4 +158,19 @@ class AnnualAcademicStructureTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response['Content-Type'], 'application/pdf')
         self.assertTrue(response.content.startswith(b'%PDF-1.4'))
+
+    def test_teacher_task_publication_notifies_only_its_class(self):
+        other_student = Student.objects.create(student_id='AN-002', first_name='Other', last_name='Class', grade_level=8)
+        other_class = AcademicClass.objects.create(grade_level=8, section_code='A', school_year='2026/2027')
+        AnnualEnrollment.objects.create(student=other_student, academic_class=other_class)
+        self.client.force_login(self.teacher_user)
+        response = self.client.post(reverse('school:teacher_task_list'), {
+            'class_subject': self.offering.pk, 'kind': 'homework', 'title': 'Cells',
+            'assigned_on': '2026-01-10', 'due_date': '2026-01-12', 'published': 'on',
+            'allow_submission': 'on', 'term': self.term1.pk,
+        })
+        self.assertEqual(response.status_code, 302)
+        notice = StudentTaskNotification.objects.get(enrollment=self.enrollment)
+        self.assertEqual(notice.kind, StudentTaskNotification.Kind.PUBLISHED)
+        self.assertFalse(StudentTaskNotification.objects.filter(enrollment__student=other_student).exists())
 

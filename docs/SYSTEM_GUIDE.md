@@ -216,6 +216,8 @@ Teachers can save grades **multiple times** (e.g. during class); publishing is a
 
 For the annual Grade 1–12 assessment structure, use **Assessment marks** (`/assessments/marks/`). The page only lists class subjects assigned to the signed-in teacher. Select a semester and enter marks for its configured assessment rules; the system checks each mark against its maximum. Class averages and completion counts are shown above the mark grid.
 
+For annual-class homework and assignments, use **Assignments & Homework** (`/teaching/tasks/`). Choose one of your assigned class subjects, set the academic year through that class, topic, textbook pages, date, optional deadline and semester, and optionally link an assessment rule. Publish when ready. Tasks with an assessment rule feed their graded submission into the corresponding semester assessment mark; other tasks remain coursework only. Open **Submissions** to review work and enter marks and feedback.
+
 ---
 
 ## 9. Student portal
@@ -234,6 +236,8 @@ Typical URLs:
 The dashboard also shows annual-class enrollment, each subject's two semester totals and assessment marks, annual subject averages, the overall average using the class's actual subject count, and the configured final PASS/FAIL decision. Older annual enrollments remain selectable after promotion.
 
 Students **cannot** access staff sections, grade grids, or analytics.
+
+The student sidebar also links to **Assignments**, **Homework**, **Academic Results**, and **Academic History**. Task lists are filtered to the student's annual class enrollments and can be filtered by academic year. A task may accept a text response or PDF/image/Word attachment when submissions are enabled. Academic Results lists each annual enrollment and allows a PDF download; only completed years with all configured results and a promotion rule show a final PASS/FAIL status. New-task, approaching-deadline, and graded-submission notices are shown on the relevant task page.
 
 ---
 
