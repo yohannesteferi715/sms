@@ -1,22 +1,36 @@
 {% extends "base.html" %}
 {% block title %}Analytics · Riverside High{% endblock %}
+{% block topbar_title %}Analytics{% endblock %}
 {% block content %}
-<div class="mb-8 flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-8">
+<div class="mb-6 flex flex-wrap items-start justify-between gap-4">
     <div>
-        <h1 class="font-display text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl">Analytics</h1>
-        <p class="mt-2 max-w-3xl text-sm text-slate-600">
-            Demographics, performance by subject and class section, overall grade distribution, at-risk and honor lists, attendance, and open discipline cases. Filter by <strong>term</strong> to limit grades to assignments tied to that term.
+        <h1 class="text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">Analytics &amp; Reports</h1>
+        <p class="mt-1 text-sm text-slate-500">
+            {% if term %}{{ term.name }} ({{ term.school_year }}){% else %}All terms{% endif %} · Pass ≥ {{ threshold }}% · Honor ≥ {{ honor_threshold }}% · Attendance window {{ since_days }}d
         </p>
     </div>
-    <a href="{% url 'analytics:dashboard' %}?{{ csv_export_query }}" class="inline-flex items-center rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 shadow-sm hover:bg-slate-50">Download CSV</a>
+    <div class="flex flex-wrap items-center gap-2 print:hidden">
+        <a href="{% url 'analytics:dashboard' %}?{{ csv_export_query }}" class="rh-btn-secondary">
+            <svg class="h-4 w-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3"/></svg>
+            Export Report
+        </a>
+        <button type="button" id="toggle-filters-btn" class="rh-btn-secondary">
+            <svg class="h-4 w-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3c2.755 0 5.455.232 8.083.678.533.09.917.556.917 1.096v1.044a2.25 2.25 0 0 1-.659 1.591l-5.432 5.432a2.25 2.25 0 0 0-.659 1.591v2.927a2.25 2.25 0 0 1-1.244 2.013L9.75 21v-6.568a2.25 2.25 0 0 0-.659-1.591L3.659 7.409A2.25 2.25 0 0 1 3 5.818V4.774c0-.54.384-1.006.917-1.096A48.32 48.32 0 0 1 12 3Z"/></svg>
+            Customize Filters
+        </button>
+        <button type="button" onclick="window.print()" class="rh-btn-primary">
+            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0 1 10.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0 .229 2.523a1.125 1.125 0 0 1-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0 0 21 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.055 48.055 0 0 0-1.913-.247M6.34 18H5.25A2.25 2.25 0 0 1 3 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 0 1 1.913-.247m10.5 0a48.536 48.536 0 0 0-10.5 0m10.5 0V3.375c0-.621-.504-1.125-1.125-1.125h-8.25c-.621 0-1.125.504-1.125 1.125v3.659M18 10.5h.008v.008H18V10.5Zm-3 0h.008v.008H15V10.5Z"/></svg>
+            Print Report
+        </button>
+    </div>
 </div>
 
-<form method="get" id="analytics-filters" class="mb-10 space-y-5 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm">
+<form method="get" id="analytics-filters" class="mb-6 {% if not request.GET %}hidden{% endif %} space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-xs print:hidden">
     <input type="hidden" name="subjects_filtered" value="1">
-    <div class="flex flex-wrap gap-4">
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div>
-            <label for="term" class="mb-1 block text-sm font-medium text-slate-700">Term (grades)</label>
-            <select name="term" id="term" class="min-w-[14rem] rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500">
+            <label for="term" class="rh-label text-xs">Term (grades)</label>
+            <select name="term" id="term" class="rh-select py-2 text-sm">
                 <option value="">All terms / year-long</option>
                 {% for t in all_terms %}
                 <option value="{{ t.pk }}" {% if term and term.pk == t.pk %}selected{% endif %}>{{ t.name }} — {{ t.school_year }}</option>
@@ -24,266 +38,521 @@
             </select>
         </div>
         <div>
-            <label for="threshold" class="mb-1 block text-sm font-medium text-slate-700">Pass threshold (%)</label>
-            <input type="number" name="threshold" id="threshold" value="{{ threshold }}" min="0" max="100" step="0.5"
-                   class="w-28 rounded-lg border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500">
+            <label for="threshold" class="rh-label text-xs">Pass threshold (%)</label>
+            <input type="number" name="threshold" id="threshold" value="{{ threshold }}" min="0" max="100" step="0.5" class="rh-input py-2 text-sm">
         </div>
         <div>
-            <label for="honor" class="mb-1 block text-sm font-medium text-slate-700">Honor roll min (%)</label>
-            <input type="number" name="honor" id="honor" value="{{ honor_threshold }}" min="0" max="100" step="0.5"
-                   class="w-28 rounded-lg border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500">
+            <label for="honor" class="rh-label text-xs">Honor roll min (%)</label>
+            <input type="number" name="honor" id="honor" value="{{ honor_threshold }}" min="0" max="100" step="0.5" class="rh-input py-2 text-sm">
         </div>
         <div>
-            <label for="since_days" class="mb-1 block text-sm font-medium text-slate-700">Attendance window (days)</label>
-            <input type="number" name="since_days" id="since_days" value="{{ since_days }}" min="7" max="365" step="1"
-                   class="w-24 rounded-lg border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500">
+            <label for="since_days" class="rh-label text-xs">Attendance window (days)</label>
+            <input type="number" name="since_days" id="since_days" value="{{ since_days }}" min="7" max="365" step="1" class="rh-input py-2 text-sm">
         </div>
     </div>
     <div>
-        <p class="mb-2 text-sm font-medium text-slate-700">Subjects for “pass all selected”</p>
-        <div class="flex max-h-36 flex-wrap gap-x-4 gap-y-2 overflow-y-auto rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm">
+        <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <p class="text-xs font-medium text-slate-700">Subjects for “Pass all selected”</p>
+            <div class="flex gap-2 text-xs">
+                <button type="button" id="subjects-select-all" class="font-medium text-indigo-600 hover:underline">Select all</button>
+                <span class="text-slate-300">·</span>
+                <button type="button" id="subjects-clear-all" class="font-medium text-slate-600 hover:underline">Clear</button>
+            </div>
+        </div>
+        <div class="flex max-h-32 flex-wrap gap-x-4 gap-y-2 overflow-y-auto rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm">
             {% for s in all_subjects %}
             <label class="flex cursor-pointer items-center gap-2">
-                <input type="checkbox" name="subject" value="{{ s.pk }}" class="rounded border-slate-300 text-teal-600 focus:ring-teal-500" {% if s.pk in selected_subject_ids %}checked{% endif %}>
-                <span>{{ s.code }}</span>
+                <input type="checkbox" name="subject" value="{{ s.pk }}" class="analytics-subject-cb rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" {% if s.pk in selected_subject_ids %}checked{% endif %}>
+                <span class="text-slate-700">{{ s.code }}</span>
             </label>
             {% empty %}
             <span class="text-slate-500">No subjects yet.</span>
             {% endfor %}
         </div>
     </div>
-    <button type="submit" class="rounded-xl bg-teal-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-teal-700">Apply filters</button>
+    <div class="flex items-center justify-end gap-2">
+        <a href="{% url 'analytics:dashboard' %}" class="rh-btn-secondary py-1.5 text-xs">Reset</a>
+        <button type="submit" class="rh-btn-primary py-1.5 text-xs">Apply filters</button>
+    </div>
 </form>
 
-{# KPI strip #}
-<div class="mb-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-    <div class="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm">
-        <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">School mean overall</p>
-        <p class="mt-1 text-3xl font-bold tabular-nums text-teal-700">{% if school_mean is not None %}{{ school_mean }}%{% else %}—{% endif %}</p>
-        <p class="mt-1 text-xs text-slate-500">{{ school_n }} students with graded courses</p>
+{# 4 KPI Cards #}
+<div class="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div class="rh-stat-card">
+        <p class="text-xs font-medium text-slate-500">School Mean Overall</p>
+        <p class="mt-2 text-3xl font-bold tabular-nums text-blue-600">{% if school_mean is not None %}{{ school_mean }}%{% else %}—{% endif %}</p>
+        <div class="mt-3 flex items-center justify-between text-xs">
+            <span class="text-slate-500">{{ school_n }} graded student{{ school_n|pluralize }}</span>
+            <span class="font-semibold text-blue-600">{% if term %}{{ term.name }}{% else %}All terms{% endif %}</span>
+        </div>
     </div>
-    <div class="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm">
-        <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Attendance ({{ since_days }} d)</p>
-        <p class="mt-1 text-3xl font-bold tabular-nums text-teal-700">{% if att.pct is not None %}{{ att.pct }}%{% else %}—{% endif %}</p>
-        <p class="mt-1 text-xs text-slate-500">{{ att.good }} non-absent of {{ att.total }} marks · since {{ att.since }}</p>
+    <div class="rh-stat-card">
+        <p class="text-xs font-medium text-slate-500">Attendance ({{ since_days }}d)</p>
+        <p class="mt-2 text-3xl font-bold tabular-nums text-emerald-600">{% if att.pct is not None %}{{ att.pct }}%{% else %}—{% endif %}</p>
+        <div class="mt-3 flex items-center justify-between text-xs">
+            <span class="text-slate-500">{{ att.good }} of {{ att.total }} non-absent</span>
+            <span class="font-semibold text-emerald-600">Since {{ att.since|date:"M j" }}</span>
+        </div>
     </div>
-    <div class="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm">
-        <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Open incidents</p>
-        <p class="mt-1 text-3xl font-bold tabular-nums {% if incident_open_total %}text-amber-600{% else %}text-emerald-600{% endif %}">{{ incident_open_total }}</p>
-        <p class="mt-1 text-xs text-slate-500">Unresolved discipline records</p>
+    <div class="rh-stat-card">
+        <p class="text-xs font-medium text-slate-500">Pass All Selected</p>
+        <p class="mt-2 text-3xl font-bold tabular-nums text-purple-600">{{ pass_all_count }}</p>
+        <div class="mt-3 flex items-center justify-between text-xs">
+            <span class="text-slate-500">of {{ pass_all_eligible }} eligible</span>
+            <span class="font-semibold text-purple-600">≥ {{ threshold }}%</span>
+        </div>
     </div>
-    <div class="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm">
-        <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Active filter</p>
-        <p class="mt-1 text-sm font-semibold text-slate-900">{% if term %}{{ term.name }}{% else %}All terms{% endif %}</p>
-        <p class="mt-1 text-xs text-slate-500">Pass ≥ {{ threshold }}% · Honor ≥ {{ honor_threshold }}%</p>
+    <div class="rh-stat-card">
+        <p class="text-xs font-medium text-slate-500">Open Incidents</p>
+        <p class="mt-2 text-3xl font-bold tabular-nums {% if incident_open_total %}text-rose-600{% else %}text-emerald-600{% endif %}">{{ incident_open_total }}</p>
+        <div class="mt-3 flex items-center justify-between text-xs">
+            <span class="text-slate-500">Unresolved discipline</span>
+            <a href="{% url 'school:incident_list' %}?resolved=0" class="font-semibold text-indigo-600 hover:underline">Review →</a>
+        </div>
     </div>
 </div>
 
-<div class="mb-10 grid gap-6 lg:grid-cols-2">
-    <div class="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm">
-        <h2 class="text-sm font-semibold uppercase tracking-wide text-slate-600">Overall average distribution</h2>
-        <p class="mt-1 text-xs text-slate-500">Students with at least one graded enrollment{% if term %} (term-scoped){% endif %}.</p>
-        <div class="mt-4 space-y-3">
-            {% for row in dist_bins %}
-            <div class="flex items-center gap-3">
-                <span class="w-24 shrink-0 text-xs text-slate-600">{{ row.label }}</span>
-                <div class="h-7 flex-1 overflow-hidden rounded-full bg-slate-100">
-                    <div class="flex h-full items-center justify-end rounded-full bg-teal-600 pr-2 text-xs font-medium text-white" style="width: {% widthratio row.count row.max_count 100 %}%">
-                        {{ row.count }}
-                    </div>
+{# Segmented View Tabs #}
+<div class="mb-6 flex flex-wrap items-center justify-between gap-3 print:hidden">
+    <div class="rh-tab-bar" role="tablist" aria-label="Analytics sections">
+        <button type="button" class="rh-tab-btn rh-tab-btn-active" data-analytics-tab="all" role="tab" aria-selected="true">All Panels</button>
+        <button type="button" class="rh-tab-btn" data-analytics-tab="charts" role="tab" aria-selected="false">Charts &amp; Distribution</button>
+        <button type="button" class="rh-tab-btn" data-analytics-tab="subjects" role="tab" aria-selected="false">Subjects &amp; Sections</button>
+        <button type="button" class="rh-tab-btn" data-analytics-tab="students" role="tab" aria-selected="false">Honor Roll &amp; At-Risk</button>
+        <button type="button" class="rh-tab-btn" data-analytics-tab="demographics" role="tab" aria-selected="false">Demographics &amp; Incidents</button>
+    </div>
+</div>
+
+{# Row 1: Interactive Charts (Line/Bar + Pie/Doughnut) #}
+<div class="mb-6 grid gap-6 lg:grid-cols-2" data-panel-tags="charts">
+    <div class="rh-analytics-panel flex flex-col">
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <div>
+                <h2 class="text-base font-semibold text-slate-900">Subject Performance Trends</h2>
+                <p class="text-xs text-slate-500">Mean score % vs pass rate % per subject</p>
+            </div>
+            <div class="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-xs print:hidden">
+                <button type="button" id="subj-chart-line" class="rounded-md bg-white px-2.5 py-1 font-semibold text-slate-900 shadow-xs">Line</button>
+                <button type="button" id="subj-chart-bar" class="rounded-md px-2.5 py-1 font-medium text-slate-600 hover:text-slate-900">Bar</button>
+            </div>
+        </div>
+        {% if subject_means %}
+        <div class="relative h-64 w-full">
+            <canvas id="subjectTrendsChart" aria-label="Subject performance chart"></canvas>
+        </div>
+        {% else %}
+        <div class="flex h-64 items-center justify-center text-sm text-slate-400">No subjects configured yet.</div>
+        {% endif %}
+    </div>
+
+    <div class="rh-analytics-panel flex flex-col">
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <div>
+                <h2 class="text-base font-semibold text-slate-900">Overall Grade Distribution</h2>
+                <p class="text-xs text-slate-500">Share of graded students across score bands</p>
+            </div>
+            <div class="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-xs print:hidden">
+                <button type="button" id="dist-chart-pie" class="rounded-md bg-white px-2.5 py-1 font-semibold text-slate-900 shadow-xs">Pie</button>
+                <button type="button" id="dist-chart-doughnut" class="rounded-md px-2.5 py-1 font-medium text-slate-600 hover:text-slate-900">Doughnut</button>
+            </div>
+        </div>
+        {% if school_n %}
+        <div class="relative h-64 w-full">
+            <canvas id="gradeDistributionChart" aria-label="Grade distribution chart"></canvas>
+        </div>
+        {% else %}
+        <div class="flex h-64 items-center justify-center text-sm text-slate-400">No graded enrollments yet.</div>
+        {% endif %}
+    </div>
+</div>
+
+{# Row 2: 3-Column Metric Cards #}
+<div class="mb-6 grid gap-6 lg:grid-cols-3">
+    <div class="rh-analytics-panel" data-panel-tags="students">
+        <div class="mb-4 flex items-center justify-between gap-2">
+            <h2 class="text-base font-semibold text-slate-900">Honor Roll</h2>
+            <span class="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">≥ {{ honor_threshold }}%</span>
+        </div>
+        <ul class="max-h-80 space-y-2.5 overflow-y-auto pr-1">
+            {% for st, p in honor_roll %}
+            <li class="flex items-center justify-between gap-3 rounded-lg border border-slate-100 bg-slate-50/70 px-3.5 py-2.5 transition hover:border-slate-200 hover:bg-slate-50">
+                <div class="min-w-0">
+                    <a href="{{ st.get_absolute_url }}" class="block truncate text-sm font-medium text-slate-900 hover:text-indigo-600">{{ st.full_name }}</a>
+                    <p class="truncate text-xs text-slate-500">{{ st.student_id }} · {{ st.get_grade_level_display }}</p>
+                </div>
+                <span class="shrink-0 rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-xs font-semibold tabular-nums text-emerald-700">{{ p|floatformat:1 }}%</span>
+            </li>
+            {% empty %}
+            <li class="py-10 text-center text-sm text-slate-400">No students at or above {{ honor_threshold }}%.</li>
+            {% endfor %}
+        </ul>
+    </div>
+
+    <div class="rh-analytics-panel" data-panel-tags="subjects">
+        <div class="mb-4 flex items-center justify-between gap-2">
+            <h2 class="text-base font-semibold text-slate-900">Pass Rates by Subject</h2>
+            <span class="rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700">≥ {{ threshold }}%</span>
+        </div>
+        <div class="max-h-80 space-y-4 overflow-y-auto pr-1">
+            {% for row in subject_rows %}
+            <div>
+                <div class="flex items-center justify-between gap-2 text-sm">
+                    <span class="truncate font-medium text-slate-800">{{ row.subject.code }} — {{ row.subject.name }}</span>
+                    <span class="shrink-0 font-semibold tabular-nums text-slate-900">{% if row.pass_pct is not None %}{{ row.pass_pct }}%{% else %}—{% endif %}</span>
+                </div>
+                <div class="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-indigo-100">
+                    <div class="h-full rounded-full bg-indigo-700 transition-all" style="width: {{ row.pass_pct|default:0 }}%"></div>
+                </div>
+                <p class="mt-1 text-xs text-slate-500">{{ row.passing }}/{{ row.graded }} graded passing · {{ row.enrolled }} enrolled</p>
+            </div>
+            {% empty %}
+            <p class="py-10 text-center text-sm text-slate-400">No subjects available.</p>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="rh-analytics-panel flex flex-col justify-between" data-panel-tags="demographics">
+        <div>
+            <div class="mb-4 flex items-center justify-between gap-2">
+                <h2 class="text-base font-semibold text-slate-900">Open Incidents by Grade</h2>
+                <span class="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700">{{ incident_open_total }} open</span>
+            </div>
+            <ul class="divide-y divide-slate-100">
+                {% for row in incident_rows %}
+                <li class="flex items-center justify-between py-2.5 text-sm">
+                    <span class="font-medium text-slate-700">{{ row.label }}</span>
+                    <span class="rounded-full border px-2.5 py-0.5 text-xs font-semibold tabular-nums {% if row.count %}border-amber-200 bg-amber-50 text-amber-800{% else %}border-slate-200 bg-white text-slate-600{% endif %}">{{ row.count }} case{{ row.count|pluralize }}</span>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+        <div class="mt-5 rounded-lg border border-slate-100 bg-slate-50 p-3">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Gender Totals</p>
+            <div class="mt-2 grid grid-cols-3 gap-2 text-center">
+                <div>
+                    <p class="text-lg font-bold tabular-nums text-purple-600">{{ gender_totals.female }}</p>
+                    <p class="text-[11px] text-slate-500">Female</p>
+                </div>
+                <div>
+                    <p class="text-lg font-bold tabular-nums text-blue-600">{{ gender_totals.male }}</p>
+                    <p class="text-[11px] text-slate-500">Male</p>
+                </div>
+                <div>
+                    <p class="text-lg font-bold tabular-nums text-slate-800">{{ gender_totals.total }}</p>
+                    <p class="text-[11px] text-slate-500">Total</p>
                 </div>
             </div>
-            {% endfor %}
-        </div>
-    </div>
-    <div class="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm">
-        <h2 class="text-sm font-semibold uppercase tracking-wide text-slate-600">Open incidents by grade</h2>
-        <div class="mt-4 space-y-2">
-            {% for row in incident_rows %}
-            <div class="flex items-center justify-between border-b border-slate-100 py-2 text-sm last:border-0">
-                <span class="text-slate-700">{{ row.label }}</span>
-                <span class="font-semibold tabular-nums text-slate-900">{{ row.count }}</span>
-            </div>
-            {% endfor %}
         </div>
     </div>
 </div>
 
-<div class="mb-10 overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-sm">
-    <div class="border-b border-slate-100 bg-slate-50 px-5 py-3">
-        <h2 class="text-sm font-semibold uppercase tracking-wide text-slate-600">Mean course % by subject</h2>
-        <p class="mt-1 text-xs text-slate-500">Per student best section in subject, then averaged.</p>
-    </div>
-    <div class="overflow-x-auto max-h-56 overflow-y-auto">
-        <table class="min-w-full text-left text-sm">
-            <thead class="sticky top-0 bg-white text-xs font-semibold uppercase text-slate-500">
-                <tr>
-                    <th class="px-4 py-2">Subject</th>
-                    <th class="px-4 py-2 text-right">Students</th>
-                    <th class="px-4 py-2 text-right">Mean %</th>
-                </tr>
-            </thead>
-            <tbody class="divide-y divide-slate-100">
-                {% for row in subject_means %}
-                <tr class="hover:bg-slate-50/80">
-                    <td class="px-4 py-2 font-medium text-slate-900">{{ row.subject.code }}</td>
-                    <td class="px-4 py-2 text-right tabular-nums">{{ row.n }}</td>
-                    <td class="px-4 py-2 text-right tabular-nums text-teal-800">{% if row.mean_pct is not None %}{{ row.mean_pct }}%{% else %}—{% endif %}</td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
-</div>
-
-<div class="mb-10 overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-sm">
-    <div class="border-b border-slate-100 bg-slate-50 px-5 py-3">
-        <h2 class="text-sm font-semibold uppercase tracking-wide text-slate-600">Students by grade and gender</h2>
-    </div>
-    <div class="overflow-x-auto">
-        <table class="min-w-full text-left text-sm">
-            <thead class="border-b border-slate-100 bg-white text-xs font-semibold uppercase text-slate-500">
-                <tr>
-                    <th class="px-4 py-3">Grade</th>
-                    <th class="px-4 py-3 text-right">Female</th>
-                    <th class="px-4 py-3 text-right">Male</th>
-                    <th class="px-4 py-3 text-right">Total</th>
-                </tr>
-            </thead>
-            <tbody class="divide-y divide-slate-100">
-                {% for row in grade_rows %}
-                <tr class="hover:bg-slate-50/80">
-                    <td class="px-4 py-3 font-medium text-slate-900">{{ row.label }}</td>
-                    <td class="px-4 py-3 text-right tabular-nums text-slate-700">{{ row.female }}</td>
-                    <td class="px-4 py-3 text-right tabular-nums text-slate-700">{{ row.male }}</td>
-                    <td class="px-4 py-3 text-right tabular-nums font-medium text-slate-900">{{ row.total }}</td>
-                </tr>
-                {% endfor %}
-                <tr class="bg-teal-50/60 font-semibold text-slate-900">
-                    <td class="px-4 py-3">All grades</td>
-                    <td class="px-4 py-3 text-right tabular-nums">{{ gender_totals.female }}</td>
-                    <td class="px-4 py-3 text-right tabular-nums">{{ gender_totals.male }}</td>
-                    <td class="px-4 py-3 text-right tabular-nums">{{ gender_totals.total }}</td>
-                </tr>
-            </tbody>
-        </table>
-    </div>
-</div>
-
-<div class="mb-10 grid gap-6 lg:grid-cols-2">
-    <div class="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-sm">
-        <div class="border-b border-slate-100 bg-slate-50 px-5 py-3">
-            <h2 class="text-sm font-semibold uppercase tracking-wide text-slate-600">Subject pass rates</h2>
-            <p class="mt-1 text-xs text-slate-500">Distinct students ≥ {{ threshold }}% in that subject.</p>
+{# Row 3: Horizontal Grade/Gender Bar Chart + Section Performance Progress List #}
+<div class="mb-6 grid gap-6 lg:grid-cols-2">
+    <div class="rh-analytics-panel" data-panel-tags="demographics">
+        <div class="mb-4">
+            <h2 class="text-base font-semibold text-slate-900">Students by Grade &amp; Gender</h2>
+            <p class="text-xs text-slate-500">Enrollment breakdown across Grade 9–12</p>
         </div>
-        <div class="max-h-80 overflow-y-auto">
-            <table class="min-w-full text-left text-sm">
-                <thead class="sticky top-0 border-b border-slate-100 bg-white text-xs font-semibold uppercase text-slate-500">
+        <div class="relative h-60 w-full">
+            <canvas id="gradeGenderChart" aria-label="Students by grade and gender chart"></canvas>
+        </div>
+        <div class="mt-4 overflow-x-auto border-t border-slate-100 pt-3">
+            <table class="min-w-full text-left text-xs">
+                <thead class="uppercase text-slate-500">
                     <tr>
-                        <th class="px-4 py-2">Subject</th>
-                        <th class="px-4 py-2 text-right">Enr.</th>
-                        <th class="px-4 py-2 text-right">Pass</th>
-                        <th class="px-4 py-2 text-right">%</th>
+                        <th class="py-1.5 pr-3">Grade</th>
+                        <th class="py-1.5 px-3 text-right">Female</th>
+                        <th class="py-1.5 px-3 text-right">Male</th>
+                        <th class="py-1.5 pl-3 text-right">Total</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-100">
-                    {% for row in subject_rows %}
-                    <tr class="hover:bg-slate-50/80">
-                        <td class="px-4 py-2">
-                            <span class="font-medium text-slate-900">{{ row.subject.code }}</span>
-                            <span class="block text-xs text-slate-500">{{ row.subject.name }}</span>
-                        </td>
-                        <td class="px-4 py-2 text-right tabular-nums">{{ row.enrolled }}</td>
-                        <td class="px-4 py-2 text-right tabular-nums">{{ row.passing }}</td>
-                        <td class="px-4 py-2 text-right tabular-nums font-medium text-teal-800">{% if row.pass_pct is not None %}{{ row.pass_pct }}%{% else %}—{% endif %}</td>
+                <tbody class="divide-y divide-slate-100 text-slate-700">
+                    {% for row in grade_rows %}
+                    <tr>
+                        <td class="py-1.5 pr-3 font-medium text-slate-900">{{ row.label }}</td>
+                        <td class="py-1.5 px-3 text-right tabular-nums">{{ row.female }}</td>
+                        <td class="py-1.5 px-3 text-right tabular-nums">{{ row.male }}</td>
+                        <td class="py-1.5 pl-3 text-right font-semibold tabular-nums">{{ row.total }}</td>
                     </tr>
-                    {% empty %}
-                    <tr><td colspan="4" class="px-4 py-8 text-center text-slate-500">No subjects.</td></tr>
                     {% endfor %}
                 </tbody>
             </table>
         </div>
     </div>
 
-    <div class="rounded-2xl border border-teal-100 bg-teal-50/50 p-6 shadow-sm">
-        <h2 class="text-sm font-semibold uppercase tracking-wide text-teal-900">Pass all selected subjects</h2>
-        <p class="mt-2 text-sm leading-relaxed text-teal-950/80">
-            Enrolled in every checked subject with graded work in each; all course averages ≥ {{ threshold }}%.
-        </p>
-        <p class="mt-6 text-4xl font-bold tabular-nums text-teal-800">{{ pass_all_count }}</p>
-        <p class="text-sm text-teal-900/80">of {{ pass_all_eligible }} eligible students</p>
+    <div class="rh-analytics-panel flex flex-col" data-panel-tags="subjects">
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <div>
+                <h2 class="text-base font-semibold text-slate-900">Class Section Performance</h2>
+                <p class="text-xs text-slate-500">Roster pass rate and mean % (graded enrollments only)</p>
+            </div>
+            <input type="search" id="section-search-input" placeholder="Search sections…" class="rh-input w-44 py-1.5 text-xs print:hidden">
+        </div>
+        <div id="section-perf-list" class="max-h-[24rem] space-y-4 overflow-y-auto pr-1">
+            {% for row in section_rows %}
+            <div class="section-perf-row" data-search="{{ row.section.name|lower }} {{ row.section.subject.code|lower }} {{ row.section.school_year|lower }}">
+                <div class="flex items-center justify-between gap-2">
+                    <a href="{{ row.section.get_absolute_url }}" class="truncate text-sm font-medium text-slate-900 hover:text-indigo-600">{{ row.section.name }}</a>
+                    <div class="flex shrink-0 items-center gap-2">
+                        <span class="text-xs tabular-nums text-slate-500">{{ row.passing }}/{{ row.graded_count }}</span>
+                        <span class="rounded-full bg-indigo-700 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-white">{% if row.pass_pct is not None %}{{ row.pass_pct }}%{% else %}—{% endif %}</span>
+                    </div>
+                </div>
+                <div class="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-indigo-100">
+                    <div class="h-full rounded-full bg-indigo-700" style="width: {{ row.pass_pct|default:0 }}%"></div>
+                </div>
+                <div class="mt-1 flex items-center justify-between text-xs text-slate-500">
+                    <span>{{ row.section.subject.code }} · {{ row.section.school_year }}</span>
+                    <span>Mean {% if row.mean_pct is not None %}{{ row.mean_pct }}%{% else %}—{% endif %} · {{ row.enrolled }} enrolled</span>
+                </div>
+            </div>
+            {% empty %}
+            <p class="py-12 text-center text-sm text-slate-400">No sections with enrollments.</p>
+            {% endfor %}
+        </div>
     </div>
 </div>
 
-<div class="mb-10 overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-sm">
-    <div class="border-b border-slate-100 bg-slate-50 px-5 py-3">
-        <h2 class="text-sm font-semibold uppercase tracking-wide text-slate-600">Performance by class section</h2>
-        <p class="mt-1 text-xs text-slate-500">Roster pass rate and mean course % (graded enrollments only).</p>
+{# Row 4: At-Risk Learners #}
+<div class="rh-analytics-panel" data-panel-tags="students">
+    <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <div>
+            <h2 class="text-base font-semibold text-slate-900">At-Risk Students</h2>
+            <p class="text-xs text-slate-500">Students with overall average below {{ threshold }}% (lowest first, up to 20)</p>
+        </div>
+        <span class="rounded-full bg-rose-50 px-2.5 py-0.5 text-xs font-semibold text-rose-700">{{ at_risk|length }} flagged</span>
     </div>
-    <div class="max-h-[28rem] overflow-x-auto overflow-y-auto">
-        <table class="min-w-full text-left text-sm">
-            <thead class="sticky top-0 z-10 border-b border-slate-100 bg-white text-xs font-semibold uppercase text-slate-500">
-                <tr>
-                    <th class="px-4 py-2">Section</th>
-                    <th class="px-4 py-2">Subject</th>
-                    <th class="px-4 py-2">Year</th>
-                    <th class="px-4 py-2 text-right">N</th>
-                    <th class="px-4 py-2 text-right">Pass</th>
-                    <th class="px-4 py-2 text-right">Pass %</th>
-                    <th class="px-4 py-2 text-right">Mean %</th>
-                </tr>
-            </thead>
-            <tbody class="divide-y divide-slate-100">
-                {% for row in section_rows %}
-                <tr class="hover:bg-slate-50/80">
-                    <td class="px-4 py-2 font-medium text-slate-900"><a href="{{ row.section.get_absolute_url }}" class="text-teal-700 hover:underline">{{ row.section.name }}</a></td>
-                    <td class="px-4 py-2 text-slate-600">{{ row.section.subject.code }}</td>
-                    <td class="px-4 py-2 text-slate-500">{{ row.section.school_year }}</td>
-                    <td class="px-4 py-2 text-right tabular-nums">{{ row.enrolled }}</td>
-                    <td class="px-4 py-2 text-right tabular-nums">{{ row.passing }}</td>
-                    <td class="px-4 py-2 text-right tabular-nums">{% if row.pass_pct is not None %}{{ row.pass_pct }}%{% else %}—{% endif %}</td>
-                    <td class="px-4 py-2 text-right tabular-nums font-medium text-teal-800">{% if row.mean_pct is not None %}{{ row.mean_pct }}%{% else %}—{% endif %}</td>
-                </tr>
-                {% empty %}
-                <tr><td colspan="7" class="px-4 py-8 text-center text-slate-500">No sections with enrollments.</td></tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
+    <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {% for st, p in at_risk %}
+        <li class="flex items-center justify-between gap-3 rounded-lg border border-amber-200/80 bg-amber-50/40 px-3.5 py-2.5">
+            <div class="min-w-0">
+                <a href="{{ st.get_absolute_url }}" class="block truncate text-sm font-medium text-slate-900 hover:text-indigo-600">{{ st.full_name }}</a>
+                <p class="text-xs text-slate-500">{{ st.student_id }} · {{ st.get_grade_level_display }}</p>
+            </div>
+            <span class="shrink-0 rounded-full border border-rose-200 bg-white px-2.5 py-0.5 text-xs font-semibold tabular-nums text-rose-700">{{ p|floatformat:1 }}%</span>
+        </li>
+        {% empty %}
+        <li class="col-span-full py-8 text-center text-sm text-slate-400">No students below {{ threshold }}% with graded work.</li>
+        {% endfor %}
+    </ul>
 </div>
+{% endblock %}
 
-<div class="mb-10 grid gap-6 lg:grid-cols-2">
-    <div class="overflow-hidden rounded-2xl border border-amber-100 bg-amber-50/40 shadow-sm">
-        <div class="border-b border-amber-200/60 bg-amber-100/50 px-5 py-3">
-            <h2 class="text-sm font-semibold uppercase tracking-wide text-amber-900">At-risk (overall &lt; {{ threshold }}%)</h2>
-            <p class="mt-1 text-xs text-amber-800/80">Lowest overall averages first (up to 20).</p>
-        </div>
-        <ul class="max-h-80 divide-y divide-amber-200/50 overflow-y-auto text-sm">
-            {% for st, p in at_risk %}
-            <li class="flex items-center justify-between gap-2 px-4 py-3">
-                <a href="{{ st.get_absolute_url }}" class="font-medium text-teal-800 hover:underline">{{ st.full_name }}</a>
-                <span class="shrink-0 tabular-nums font-semibold text-amber-900">{{ p|floatformat:1 }}%</span>
-            </li>
-            {% empty %}
-            <li class="px-4 py-8 text-center text-amber-800/70">No students below threshold with graded work.</li>
-            {% endfor %}
-        </ul>
-    </div>
-    <div class="overflow-hidden rounded-2xl border border-emerald-100 bg-emerald-50/40 shadow-sm">
-        <div class="border-b border-emerald-200/60 bg-emerald-100/50 px-5 py-3">
-            <h2 class="text-sm font-semibold uppercase tracking-wide text-emerald-900">Honor roll (≥ {{ honor_threshold }}%)</h2>
-            <p class="mt-1 text-xs text-emerald-800/80">Highest overall averages (up to 20).</p>
-        </div>
-        <ul class="max-h-80 divide-y divide-emerald-200/50 overflow-y-auto text-sm">
-            {% for st, p in honor_roll %}
-            <li class="flex items-center justify-between gap-2 px-4 py-3">
-                <a href="{{ st.get_absolute_url }}" class="font-medium text-teal-800 hover:underline">{{ st.full_name }}</a>
-                <span class="shrink-0 tabular-nums font-semibold text-emerald-900">{{ p|floatformat:1 }}%</span>
-            </li>
-            {% empty %}
-            <li class="px-4 py-8 text-center text-emerald-800/70">No students at or above honor threshold.</li>
-            {% endfor %}
-        </ul>
-    </div>
-</div>
+{% block extra_scripts %}
+<script>
+(function () {
+    // Filter drawer toggle + select-all / clear-all subjects
+    const toggleFiltersBtn = document.getElementById('toggle-filters-btn');
+    const filterForm = document.getElementById('analytics-filters');
+    if (toggleFiltersBtn && filterForm) {
+        toggleFiltersBtn.addEventListener('click', () => {
+            filterForm.classList.toggle('hidden');
+        });
+    }
+    const selAll = document.getElementById('subjects-select-all');
+    const clrAll = document.getElementById('subjects-clear-all');
+    const cbs = document.querySelectorAll('.analytics-subject-cb');
+    if (selAll) selAll.addEventListener('click', () => cbs.forEach((cb) => { cb.checked = true; }));
+    if (clrAll) clrAll.addEventListener('click', () => cbs.forEach((cb) => { cb.checked = false; }));
+
+    // Interactive segmented tabs
+    const tabBtns = document.querySelectorAll('[data-analytics-tab]');
+    const panelGroups = document.querySelectorAll('[data-panel-tags]');
+    tabBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const target = btn.getAttribute('data-analytics-tab');
+            tabBtns.forEach((b) => {
+                const active = b === btn;
+                b.classList.toggle('rh-tab-btn-active', active);
+                b.setAttribute('aria-selected', String(active));
+            });
+            panelGroups.forEach((el) => {
+                const tags = (el.getAttribute('data-panel-tags') || '').split(',');
+                const show = target === 'all' || tags.includes(target);
+                el.classList.toggle('hidden', !show);
+            });
+        });
+    });
+
+    // Live section search filter
+    const secInput = document.getElementById('section-search-input');
+    const secRows = document.querySelectorAll('.section-perf-row');
+    if (secInput) {
+        secInput.addEventListener('input', () => {
+            const q = secInput.value.trim().toLowerCase();
+            secRows.forEach((row) => {
+                const hay = row.getAttribute('data-search') || '';
+                row.classList.toggle('hidden', q !== '' && !hay.includes(q));
+            });
+        });
+    }
+
+    if (typeof Chart === 'undefined') return;
+    Chart.defaults.font.family = '"Instrument Sans", ui-sans-serif, system-ui, sans-serif';
+    Chart.defaults.color = '#64748b';
+
+    // 1. Subject Performance Trends Chart (Line <-> Bar toggle)
+    const subjLabels = [{% for r in subject_means %}"{{ r.subject.code|escapejs }}"{% if not forloop.last %}, {% endif %}{% endfor %}];
+    const subjMeans = [{% for r in subject_means %}{% if r.mean_pct is not None %}{{ r.mean_pct }}{% else %}null{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}];
+    const subjPassRates = [{% for r in subject_rows %}{% if r.pass_pct is not None %}{{ r.pass_pct }}{% else %}null{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}];
+
+    const subjCanvas = document.getElementById('subjectTrendsChart');
+    let subjChart = null;
+    function renderSubjChart(kind) {
+        if (!subjCanvas || !subjLabels.length) return;
+        if (subjChart) subjChart.destroy();
+        subjChart = new Chart(subjCanvas, {
+            type: kind,
+            data: {
+                labels: subjLabels,
+                datasets: [
+                    {
+                        label: 'Mean Score %',
+                        data: subjMeans,
+                        borderColor: '#9333ea',
+                        backgroundColor: kind === 'bar' ? 'rgba(147, 51, 234, 0.78)' : 'rgba(147, 51, 234, 0.12)',
+                        borderWidth: 2,
+                        tension: 0.35,
+                        pointRadius: 4,
+                        pointBackgroundColor: '#ffffff',
+                        pointBorderWidth: 2,
+                        borderRadius: 6
+                    },
+                    {
+                        label: 'Pass Rate %',
+                        data: subjPassRates,
+                        borderColor: '#2563eb',
+                        backgroundColor: kind === 'bar' ? 'rgba(37, 99, 235, 0.78)' : 'rgba(37, 99, 235, 0.12)',
+                        borderWidth: 2,
+                        tension: 0.35,
+                        pointRadius: 4,
+                        pointBackgroundColor: '#ffffff',
+                        pointBorderWidth: 2,
+                        borderRadius: 6
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8 } },
+                    tooltip: {
+                        callbacks: {
+                            label: (ctx) => `${ctx.dataset.label}: ${ctx.parsed.y !== null ? ctx.parsed.y + '%' : '—'}`
+                        }
+                    }
+                },
+                scales: {
+                    y: { beginAtZero: true, max: 100, grid: { borderDash: [3, 3], color: '#e2e8f0' } },
+                    x: { grid: { display: false } }
+                }
+            }
+        });
+    }
+    renderSubjChart('line');
+    const lineBtn = document.getElementById('subj-chart-line');
+    const barBtn = document.getElementById('subj-chart-bar');
+    if (lineBtn && barBtn) {
+        lineBtn.addEventListener('click', () => {
+            renderSubjChart('line');
+            lineBtn.className = 'rounded-md bg-white px-2.5 py-1 font-semibold text-slate-900 shadow-xs';
+            barBtn.className = 'rounded-md px-2.5 py-1 font-medium text-slate-600 hover:text-slate-900';
+        });
+        barBtn.addEventListener('click', () => {
+            renderSubjChart('bar');
+            barBtn.className = 'rounded-md bg-white px-2.5 py-1 font-semibold text-slate-900 shadow-xs';
+            lineBtn.className = 'rounded-md px-2.5 py-1 font-medium text-slate-600 hover:text-slate-900';
+        });
+    }
+
+    // 2. Grade Distribution Pie / Doughnut Chart
+    const distLabels = [{% for row in dist_bins %}"{{ row.label|escapejs }}"{% if not forloop.last %}, {% endif %}{% endfor %}];
+    const distCounts = [{% for row in dist_bins %}{{ row.count }}{% if not forloop.last %}, {% endif %}{% endfor %}];
+    const distCanvas = document.getElementById('gradeDistributionChart');
+    let distChart = null;
+    function renderDistChart(kind) {
+        if (!distCanvas) return;
+        if (distChart) distChart.destroy();
+        const total = distCounts.reduce((a, b) => a + b, 0);
+        distChart = new Chart(distCanvas, {
+            type: kind,
+            data: {
+                labels: distLabels,
+                datasets: [{
+                    data: distCounts,
+                    backgroundColor: ['#2563eb', '#9333ea', '#06b6d4', '#f59e0b', '#ef4444'],
+                    borderColor: '#ffffff',
+                    borderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'right', labels: { usePointStyle: true, boxWidth: 10 } },
+                    tooltip: {
+                        callbacks: {
+                            label: (ctx) => {
+                                const pct = total ? Math.round((ctx.parsed / total) * 100) : 0;
+                                return `${ctx.label}: ${ctx.parsed} (${pct}%)`;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+    renderDistChart('pie');
+    const pieBtn = document.getElementById('dist-chart-pie');
+    const donutBtn = document.getElementById('dist-chart-doughnut');
+    if (pieBtn && donutBtn) {
+        pieBtn.addEventListener('click', () => {
+            renderDistChart('pie');
+            pieBtn.className = 'rounded-md bg-white px-2.5 py-1 font-semibold text-slate-900 shadow-xs';
+            donutBtn.className = 'rounded-md px-2.5 py-1 font-medium text-slate-600 hover:text-slate-900';
+        });
+        donutBtn.addEventListener('click', () => {
+            renderDistChart('doughnut');
+            donutBtn.className = 'rounded-md bg-white px-2.5 py-1 font-semibold text-slate-900 shadow-xs';
+            pieBtn.className = 'rounded-md px-2.5 py-1 font-medium text-slate-600 hover:text-slate-900';
+        });
+    }
+
+    // 3. Students by Grade & Gender Horizontal Bar Chart
+    const ggCanvas = document.getElementById('gradeGenderChart');
+    if (ggCanvas) {
+        new Chart(ggCanvas, {
+            type: 'bar',
+            data: {
+                labels: [{% for r in grade_rows %}"{{ r.label|escapejs }}"{% if not forloop.last %}, {% endif %}{% endfor %}],
+                datasets: [
+                    {
+                        label: 'Female',
+                        data: [{% for r in grade_rows %}{{ r.female }}{% if not forloop.last %}, {% endif %}{% endfor %}],
+                        backgroundColor: '#7c3aed',
+                        borderRadius: 4
+                    },
+                    {
+                        label: 'Male',
+                        data: [{% for r in grade_rows %}{{ r.male }}{% if not forloop.last %}, {% endif %}{% endfor %}],
+                        backgroundColor: '#2563eb',
+                        borderRadius: 4
+                    }
+                ]
+            },
+            options: {
+                indexAxis: 'y',
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8 } } },
+                scales: {
+                    x: { beginAtZero: true, ticks: { precision: 0 }, grid: { borderDash: [3, 3], color: '#e2e8f0' } },
+                    y: { grid: { borderDash: [3, 3], color: '#f1f5f9' } }
+                }
+            }
+        });
+    }
+})();
+</script>
 {% endblock %}
