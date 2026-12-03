@@ -11,7 +11,13 @@
 <div class="max-w-lg rounded-xl border border-emerald-200 bg-emerald-50 p-6 text-emerald-900">
     <p class="font-medium">This student can sign in at the same login page as staff.</p>
     <p class="mt-2 text-sm">Username: <code class="rounded bg-white px-2 py-0.5 font-mono text-emerald-950">{{ student.user.username }}</code></p>
-    <p class="mt-3 text-sm text-emerald-800">To reset their password, use <strong>Admin</strong> in the menu (superuser tools) or have the student change it from <strong>Password</strong> in their portal after signing in.</p>
+    <p class="mt-3 text-sm text-emerald-800">
+        {% if user.is_superuser or not student.user.is_superuser %}
+        <a href="{% url 'school:admin_set_password' student.user_id %}?next={{ student.get_absolute_url|urlencode }}" class="font-medium underline">Reset this student’s password</a>, or have the student change it from <strong>Password</strong> in their portal after signing in.
+        {% else %}
+        Have the student change their password from <strong>Password</strong> in their portal after signing in.
+        {% endif %}
+    </p>
 </div>
 <form method="post" class="mt-8" onsubmit="return confirm('Remove portal access and delete this login?');">
     {% csrf_token %}
