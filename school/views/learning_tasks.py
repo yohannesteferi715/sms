@@ -6,7 +6,7 @@ import unicodedata
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ObjectDoesNotExist, ValidationError
-from django.http import Http404, HttpResponse
+from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
@@ -299,3 +299,24 @@ def teacher_task_submissions(request, pk):
         messages.success(request, 'Submission graded and completed.')
         return redirect('school:teacher_task_submissions', pk=task.pk)
     return render(request, 'school/teacher_task_submissions.html', {'task': task, 'submissions': submissions})
+
+
+@login_required
+def submission_download(request, pk):
+    submission = get_object_or_404(
+        LearningTaskSubmission.objects.select_related(
+            'enrollment__student', 'task__class_subject',
+        ), pk=pk,
+    )
+    if request.user.is_student_user:
+        student, response = require_portal_student(request)
+        if response is not None:
+            return response
+        if submission.enrollment.student_id != student.pk:
+            raise Http404()
+    elif not request.user.is_school_admin:
+        if submission.task.class_subject_id not in _teacher_offerings(request.user).values_list('pk', flat=True):
+            raise Http404()
+    if not submission.attachment:
+        raise Http404()
+    return FileResponse(submission.attachment.open('rb'), as_attachment=True, filename=submission.attachment.name.rsplit('/', 1)[-1])

@@ -4,6 +4,7 @@ from decimal import Decimal
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
+from django.core.files.uploadedfile import SimpleUploadedFile
 
 from school.annual_results import annual_result
 from school.models import (
@@ -173,4 +174,21 @@ class AnnualAcademicStructureTests(TestCase):
         notice = StudentTaskNotification.objects.get(enrollment=self.enrollment)
         self.assertEqual(notice.kind, StudentTaskNotification.Kind.PUBLISHED)
         self.assertFalse(StudentTaskNotification.objects.filter(enrollment__student=other_student).exists())
+
+    def test_submission_file_download_is_limited_to_owner(self):
+        task = AnnualLearningTask.objects.create(
+            class_subject=self.offering, created_by=self.teacher_user,
+            kind=AnnualLearningTask.Kind.ASSIGNMENT, title='Upload', assigned_on=date(2026, 1, 10),
+            published=True, allow_submission=True,
+        )
+        submission = LearningTaskSubmission.objects.create(
+            task=task, enrollment=self.enrollment, text_response='file',
+            attachment=SimpleUploadedFile('work.pdf', b'pdf-data', content_type='application/pdf'),
+        )
+        other_user = User.objects.create_user(username='another_student', password='pass', role=User.Role.STUDENT)
+        Student.objects.create(student_id='AN-003', first_name='Another', last_name='Student', grade_level=8, user=other_user)
+        self.client.force_login(other_user)
+        self.assertEqual(self.client.get(reverse('school:submission_download', kwargs={'pk': submission.pk})).status_code, 404)
+        self.client.force_login(self.student_user)
+        self.assertEqual(self.client.get(reverse('school:submission_download', kwargs={'pk': submission.pk})).status_code, 200)
 

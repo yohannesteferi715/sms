@@ -12,6 +12,7 @@ urlpatterns = [
     path('teaching/tasks/<int:pk>/edit/', views.teacher_task_edit, name='teacher_task_edit'),
     path('teaching/tasks/<int:pk>/delete/', views.teacher_task_delete, name='teacher_task_delete'),
     path('teaching/tasks/<int:pk>/submissions/', views.teacher_task_submissions, name='teacher_task_submissions'),
+    path('tasks/submissions/<int:pk>/download/', views.submission_download, name='submission_download'),
     path('my/assignments/', views.student_learning_tasks, {'kind': 'assignment'}, name='student_assignments'),
     path('my/homework/', views.student_learning_tasks, {'kind': 'homework'}, name='student_homework'),
     path('my/results/', views.student_results, name='student_results'),
