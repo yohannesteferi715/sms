@@ -108,6 +108,9 @@ urlpatterns = [
     path('teachers/add/', views.teacher_create, name='teacher_add'),
     path('teachers/<int:pk>/', views.TeacherDetailView.as_view(), name='teacher_detail'),
     path('teachers/<int:pk>/edit/', views.teacher_edit, name='teacher_edit'),
+    # School administrators (admin)
+    path('admins/', views.AdminListView.as_view(), name='admin_list'),
+    path('admins/add/', views.admin_create, name='admin_add'),
     # Subjects
     path('subjects/', views.SubjectListView.as_view(), name='subject_list'),
     path('subjects/add/', views.SubjectCreateView.as_view(), name='subject_add'),

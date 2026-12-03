@@ -33,6 +33,7 @@ from .access import (
     section_detail_context,
     sections_for_user,
 )
+from .admins import AdminListView, admin_create
 from .assignments import (
     AssignmentUpdateView,
     assignment_grades,
@@ -100,6 +101,7 @@ __all__ = [
     'AcademicTermDeleteView',
     'AcademicTermListView',
     'AcademicTermUpdateView',
+    'AdminListView',
     'AdminMixin',
     'AssessmentTypeCreateView',
     'AssessmentTypeDeleteView',
@@ -148,6 +150,7 @@ __all__ = [
     'SectionUpdateView',
     'TeacherDetailView',
     'TeacherListView',
+    'admin_create',
     'admin_set_password',
     'assignment_grades',
     'assignment_grades_csv',
