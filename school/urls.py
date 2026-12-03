@@ -15,6 +15,7 @@ urlpatterns = [
     path('my/assignments/', views.student_learning_tasks, {'kind': 'assignment'}, name='student_assignments'),
     path('my/homework/', views.student_learning_tasks, {'kind': 'homework'}, name='student_homework'),
     path('my/results/', views.student_results, name='student_results'),
+    path('my/history/', views.student_history, name='student_history'),
     path('my/results/<int:enrollment_pk>/download/', views.student_result_pdf, name='student_result_pdf'),
     path('my/tasks/<int:pk>/', views.student_task_detail, name='student_task_detail'),
     path('academic/classes/', views.AcademicClassListView.as_view(), name='academic_class_list'),

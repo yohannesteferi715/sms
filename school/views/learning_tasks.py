@@ -13,7 +13,7 @@ from django.utils import timezone
 from ..forms.learning_forms import AnnualLearningTaskForm, LearningTaskSubmissionForm
 from ..models import (
     AnnualEnrollment, AnnualLearningTask, AssessmentMark, LearningTaskSubmission,
-    ClassSubject, StudentTaskNotification,
+    AcademicTerm, ClassSubject, StudentTaskNotification,
 )
 from ..annual_results import annual_result
 from .access import require_portal_student
@@ -119,6 +119,9 @@ def student_learning_tasks(request, kind):
         kind=kind,
         published=True,
     ).select_related('class_subject__subject', 'class_subject__teacher__user', 'class_subject__academic_class', 'term').order_by('-assigned_on'))
+    term_id = request.GET.get('term')
+    if term_id:
+        tasks = [task for task in tasks if str(task.term_id or '') == term_id]
     enrollment_by_class = {e.academic_class_id: e for e in eligible}
     submissions = {s.task_id: s for s in LearningTaskSubmission.objects.filter(enrollment__in=eligible)}
     approaching = [task for task in tasks if task.due_date and 0 <= (task.due_date - date.today()).days <= 2 and task.pk not in submissions]
@@ -138,11 +141,13 @@ def student_learning_tasks(request, kind):
             status = 'Pending'
         rows.append({'task': task, 'submission': submission, 'enrollment': enrollment_by_class[task.class_subject.academic_class_id], 'status': status})
     years = sorted({e.academic_class.school_year for e in enrollments}, reverse=True)
+    terms = AcademicTerm.objects.filter(school_year__in=years).order_by('-school_year', 'sort_order')
     notifications = StudentTaskNotification.objects.filter(enrollment__in=eligible, read=False).select_related('task')[:10]
     return render(request, 'school/student_learning_tasks.html', {
         'kind': kind, 'rows': rows, 'years': years, 'selected_year': year,
         'title': 'Homework' if kind == AnnualLearningTask.Kind.HOMEWORK else 'Assignments',
         'notifications': notifications,
+        'terms': terms, 'selected_term': term_id,
     })
 
 
@@ -184,6 +189,15 @@ def student_results(request):
         'student': student, 'enrollments': enrollments,
         'selected_enrollment': selected, 'annual_results': result,
     })
+
+
+@login_required
+def student_history(request):
+    student, response = require_portal_student(request)
+    if response is not None:
+        return response
+    enrollments = AnnualEnrollment.objects.filter(student=student).select_related('academic_class').prefetch_related('academic_class__class_subjects__subject').order_by('-academic_class__school_year')
+    return render(request, 'school/student_annual_history.html', {'student': student, 'enrollments': enrollments})
 
 
 def _result_pdf(lines):
