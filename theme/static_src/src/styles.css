@@ -247,10 +247,13 @@
 
   /* ——— Misc ——— */
   .rh-login-bg {
-    background-color: #f8fafc;
+    background-color: #0b1b35;
     background-image:
-      radial-gradient(ellipse 90% 60% at 50% -20%, rgb(79 70 229 / 0.12), transparent 55%),
-      radial-gradient(ellipse 60% 40% at 100% 30%, rgb(14 165 233 / 0.10), transparent 50%);
+      linear-gradient(90deg, rgb(5 18 43 / 0.86) 0%, rgb(8 25 54 / 0.72) 44%, rgb(8 22 47 / 0.48) 100%),
+      url('/static/images/login-courtyard.png');
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: cover;
     background-attachment: fixed;
   }
 
