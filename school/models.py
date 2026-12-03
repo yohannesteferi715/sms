@@ -674,3 +674,77 @@ class PromotionRule(models.Model):
 
     def __str__(self):
         return f'Promotion rules ({self.school_year})'
+
+
+class AnnualLearningTask(models.Model):
+    """Homework or assignment published to the students of one class subject."""
+
+    class Kind(models.TextChoices):
+        ASSIGNMENT = 'assignment', 'Assignment'
+        HOMEWORK = 'homework', 'Homework'
+
+    class_subject = models.ForeignKey(ClassSubject, on_delete=models.PROTECT, related_name='learning_tasks')
+    term = models.ForeignKey(AcademicTerm, null=True, blank=True, on_delete=models.PROTECT, related_name='learning_tasks')
+    assessment_rule = models.ForeignKey(AssessmentRule, null=True, blank=True, on_delete=models.PROTECT, related_name='learning_tasks')
+    created_by = models.ForeignKey(User, on_delete=models.PROTECT, related_name='learning_tasks')
+    kind = models.CharField(max_length=16, choices=Kind.choices)
+    title = models.CharField(max_length=200)
+    topic = models.CharField(max_length=200, blank=True)
+    textbook = models.CharField(max_length=200, blank=True)
+    pages = models.CharField(max_length=64, blank=True, help_text='Page number or range, e.g. 45–47.')
+    instructions = models.TextField(blank=True)
+    attachment = models.FileField(upload_to='learning_tasks/%Y/%m/', blank=True)
+    assigned_on = models.DateField()
+    due_date = models.DateField(null=True, blank=True)
+    max_points = models.DecimalField(max_digits=7, decimal_places=2, null=True, blank=True)
+    published = models.BooleanField(default=False)
+    allow_submission = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-assigned_on', '-created_at']
+
+    def __str__(self):
+        return f'{self.get_kind_display()}: {self.title} ({self.class_subject})'
+
+    def clean(self):
+        if self.term_id and self.class_subject_id and self.term.school_year != self.class_subject.academic_class.school_year:
+            raise ValidationError({'term': 'The semester must belong to the class academic year.'})
+        if self.assessment_rule_id and self.class_subject_id and self.assessment_rule.class_subject_id != self.class_subject_id:
+            raise ValidationError({'assessment_rule': 'The assessment rule must belong to this class subject.'})
+        if self.max_points is not None and self.max_points <= 0:
+            raise ValidationError({'max_points': 'Maximum marks must be greater than zero.'})
+        if self.due_date and self.assigned_on and self.due_date < self.assigned_on:
+            raise ValidationError({'due_date': 'Deadline must be on or after the assigned date.'})
+
+
+class LearningTaskSubmission(models.Model):
+    class Status(models.TextChoices):
+        SUBMITTED = 'submitted', 'Submitted'
+        COMPLETED = 'completed', 'Completed'
+
+    task = models.ForeignKey(AnnualLearningTask, on_delete=models.PROTECT, related_name='submissions')
+    enrollment = models.ForeignKey(AnnualEnrollment, on_delete=models.PROTECT, related_name='task_submissions')
+    text_response = models.TextField(blank=True)
+    attachment = models.FileField(upload_to='task_submissions/%Y/%m/', blank=True)
+    submitted_at = models.DateTimeField(auto_now=True)
+    status = models.CharField(max_length=16, choices=Status.choices, default=Status.SUBMITTED)
+    points = models.DecimalField(max_digits=7, decimal_places=2, null=True, blank=True)
+    feedback = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ['-submitted_at']
+        constraints = [models.UniqueConstraint(fields=['task', 'enrollment'], name='unique_submission_per_task_enrollment')]
+
+    def __str__(self):
+        return f'{self.enrollment.student} · {self.task.title}'
+
+    def clean(self):
+        if self.task_id and self.enrollment_id:
+            if self.task.class_subject.academic_class_id != self.enrollment.academic_class_id:
+                raise ValidationError('This task is not assigned to the student’s enrolled class.')
+        if self.points is not None and self.task_id and self.task.max_points and self.points > self.task.max_points:
+            raise ValidationError({'points': 'Mark cannot exceed the task maximum.'})
+        if self.points is not None and self.points < 0:
+            raise ValidationError({'points': 'Mark cannot be negative.'})

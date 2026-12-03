@@ -4,6 +4,7 @@ from django.contrib.auth.admin import UserAdmin as DjangoUserAdmin
 from .models import (
     AcademicClass,
     AcademicTerm,
+    AnnualLearningTask,
     AnnualEnrollment,
     Announcement,
     AssessmentType,
@@ -17,6 +18,7 @@ from .models import (
     Enrollment,
     Grade,
     GradeFeedbackNotification,
+    LearningTaskSubmission,
     PromotionRule,
     SchoolCalendarEvent,
     Student,
@@ -157,6 +159,18 @@ class AssessmentMarkAdmin(admin.ModelAdmin):
 @admin.register(PromotionRule)
 class PromotionRuleAdmin(admin.ModelAdmin):
     list_display = ('school_year', 'minimum_annual_average', 'minimum_subject_average', 'maximum_failed_subjects')
+
+
+@admin.register(AnnualLearningTask)
+class AnnualLearningTaskAdmin(admin.ModelAdmin):
+    list_display = ('title', 'kind', 'class_subject', 'assigned_on', 'due_date', 'published')
+    list_filter = ('kind', 'published', 'class_subject__academic_class__school_year')
+
+
+@admin.register(LearningTaskSubmission)
+class LearningTaskSubmissionAdmin(admin.ModelAdmin):
+    list_display = ('task', 'enrollment', 'status', 'points', 'submitted_at')
+    list_filter = ('status', 'task__kind')
 
 
 @admin.register(Assignment)

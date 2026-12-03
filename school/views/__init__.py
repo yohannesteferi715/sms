@@ -74,6 +74,10 @@ from .communications import (
     DisciplineRecordUpdateView,
 )
 from .mixins import AdminMixin, StaffMixin
+from .learning_tasks import (
+    student_learning_tasks, student_result_pdf, student_results, student_task_detail, teacher_task_delete,
+    teacher_task_edit, teacher_task_list, teacher_task_submissions,
+)
 from .portal import my_class_detail, my_dashboard, my_grade_response, my_schedule, my_transcript, teacher_assessments
 from .sections import (
     SectionCreateView,
@@ -108,6 +112,8 @@ from .subjects import (
 from .teachers import TeacherDetailView, TeacherListView, teacher_create, teacher_edit
 
 __all__ = [
+    'student_learning_tasks', 'student_result_pdf', 'student_results', 'student_task_detail', 'teacher_task_delete',
+    'teacher_task_edit', 'teacher_task_list', 'teacher_task_submissions',
     'AcademicClassCreateView', 'AcademicClassDeleteView', 'AcademicClassListView', 'AcademicClassUpdateView',
     'AnnualEnrollmentCreateView', 'AnnualEnrollmentDeleteView', 'AnnualEnrollmentListView', 'AnnualEnrollmentUpdateView',
     'AssessmentRuleCreateView', 'AssessmentRuleDeleteView', 'AssessmentRuleListView', 'AssessmentRuleUpdateView',

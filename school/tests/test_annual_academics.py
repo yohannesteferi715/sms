@@ -9,12 +9,14 @@ from school.annual_results import annual_result
 from school.models import (
     AcademicClass,
     AcademicTerm,
+    AnnualLearningTask,
     AnnualEnrollment,
     AssessmentMark,
     AssessmentRule,
     AssessmentType,
     ClassSubject,
     PromotionRule,
+    LearningTaskSubmission,
     Student,
     Subject,
     TeacherProfile,
@@ -130,4 +132,29 @@ class AnnualAcademicStructureTests(TestCase):
         self.assertContains(response, 'Annual enrollment and results')
         self.assertContains(response, 'Mathematics')
         self.assertContains(response, 'PASSED')
+
+    def test_published_homework_is_scoped_to_enrolled_class_and_student_can_submit(self):
+        task = AnnualLearningTask.objects.create(
+            class_subject=self.offering, term=self.term1, created_by=self.teacher_user,
+            kind=AnnualLearningTask.Kind.HOMEWORK, title='Quadratic Equations',
+            topic='Introduction', pages='45–47', instructions='Complete exercises 1–10.',
+            assigned_on=date(2026, 1, 10), due_date=date(2026, 1, 15),
+            published=True, allow_submission=True,
+        )
+        self.client.force_login(self.student_user)
+        response = self.client.get(reverse('school:student_homework'))
+        self.assertContains(response, 'Quadratic Equations')
+        response = self.client.post(reverse('school:student_task_detail', kwargs={'pk': task.pk}), {
+            'text_response': 'Finished the exercises.',
+        })
+        self.assertEqual(response.status_code, 302)
+        submission = LearningTaskSubmission.objects.get(task=task, enrollment=self.enrollment)
+        self.assertEqual(submission.text_response, 'Finished the exercises.')
+
+    def test_result_pdf_is_scoped_to_student(self):
+        self.client.force_login(self.student_user)
+        response = self.client.get(reverse('school:student_result_pdf', kwargs={'enrollment_pk': self.enrollment.pk}))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response['Content-Type'], 'application/pdf')
+        self.assertTrue(response.content.startswith(b'%PDF-1.4'))
 
