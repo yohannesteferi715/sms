@@ -31,28 +31,35 @@ def grade_gender_breakdown():
 
 def subject_pass_counts(threshold: float, term=None):
     """
-    Per subject: distinct students enrolled, and distinct students with course average >= threshold.
-    When ``term`` is set, only assignments in that term count toward the average.
+    Per subject: distinct students enrolled, and distinct graded students with course average >= threshold.
+    When ``term`` is set, only sections in that term's school year and assignments in that term count.
     """
     subjects = Subject.objects.all().order_by('code')
     result = []
     for subj in subjects:
-        enrollments = Enrollment.objects.filter(section__subject=subj).select_related('student')
+        enrollments = Enrollment.objects.filter(section__subject=subj).select_related('student', 'section')
+        if term is not None:
+            enrollments = enrollments.filter(section__school_year=term.school_year)
         enrolled_ids = set()
+        graded_ids = set()
         passing_ids = set()
         for en in enrollments:
             enrolled_ids.add(en.student_id)
             summary = enrollment_course_summary(en, term=term, student_view=False)
             cp = summary['course_pct']
-            if cp is not None and float(cp) >= threshold:
-                passing_ids.add(en.student_id)
+            if cp is not None:
+                graded_ids.add(en.student_id)
+                if float(cp) >= threshold:
+                    passing_ids.add(en.student_id)
         n_enrolled = len(enrolled_ids)
+        n_graded = len(graded_ids)
         n_pass = len(passing_ids)
-        pass_pct = round(100.0 * n_pass / n_enrolled, 1) if n_enrolled else None
+        pass_pct = round(100.0 * n_pass / n_graded, 1) if n_graded else None
         result.append(
             {
                 'subject': subj,
                 'enrolled': n_enrolled,
+                'graded': n_graded,
                 'passing': n_pass,
                 'pass_pct': pass_pct,
             }
@@ -62,26 +69,27 @@ def subject_pass_counts(threshold: float, term=None):
 
 def students_passing_all_subjects(subject_ids: list[int], threshold: float, term=None) -> tuple[int, int]:
     """
-    Of students who have at least one enrollment in every selected subject,
+    Of students who have at least one graded enrollment in every selected subject,
     count how many have course average >= threshold in each (best section per subject).
     """
     if not subject_ids:
         return 0, 0
 
     subject_ids_set = set(int(x) for x in subject_ids)
-    subjects = Subject.objects.filter(pk__in=subject_ids_set)
-    if subjects.count() != len(subject_ids_set):
+    valid_subject_ids = set(Subject.objects.filter(pk__in=subject_ids_set).values_list('pk', flat=True))
+    if not valid_subject_ids:
         return 0, 0
 
     eligible = []
     for student in Student.objects.all():
-        ok_subjects = set()
         best_pct_by_subject = {}
-        for en in student.enrollments.select_related('section__subject'):
+        en_qs = student.enrollments.select_related('section__subject')
+        if term is not None:
+            en_qs = en_qs.filter(section__school_year=term.school_year)
+        for en in en_qs:
             sid = en.section.subject_id
-            if sid not in subject_ids_set:
+            if sid not in valid_subject_ids:
                 continue
-            ok_subjects.add(sid)
             summary = enrollment_course_summary(en, term=term, student_view=False)
             cp = summary['course_pct']
             if cp is None:
@@ -90,26 +98,27 @@ def students_passing_all_subjects(subject_ids: list[int], threshold: float, term
             if prev is None or float(cp) > prev:
                 best_pct_by_subject[sid] = float(cp)
 
-        if ok_subjects != subject_ids_set:
-            continue
-        if len(best_pct_by_subject) < len(subject_ids_set):
+        if len(best_pct_by_subject) < len(valid_subject_ids):
             continue
         eligible.append(best_pct_by_subject)
 
     passing = sum(
         1
         for pct_map in eligible
-        if all(pct_map.get(sid, 0) >= threshold for sid in subject_ids_set)
+        if all(pct_map[sid] >= threshold for sid in valid_subject_ids)
     )
     return passing, len(eligible)
 
 
 def section_performance_rows(threshold: float, term=None):
-    """Per class section: roster size, count at/above threshold, mean course %."""
+    """Per class section: roster size, graded count at/above threshold, pass %, mean course %."""
     rows = []
-    for sec in ClassSection.objects.select_related('subject', 'teacher__user').order_by(
+    sec_qs = ClassSection.objects.select_related('subject', 'teacher__user').order_by(
         'school_year', 'subject__code', 'name'
-    ):
+    )
+    if term is not None:
+        sec_qs = sec_qs.filter(school_year=term.school_year)
+    for sec in sec_qs:
         enrollments = list(sec.enrollments.select_related('student'))
         if not enrollments:
             continue
@@ -124,8 +133,9 @@ def section_performance_rows(threshold: float, term=None):
                 if fv >= threshold:
                     passing += 1
         n = len(enrollments)
-        mean_pct = round(sum(pcts) / len(pcts), 1) if pcts else None
-        pass_pct = round(100.0 * passing / n, 1) if n else None
+        n_graded = len(pcts)
+        mean_pct = round(sum(pcts) / n_graded, 1) if n_graded else None
+        pass_pct = round(100.0 * passing / n_graded, 1) if n_graded else None
         rows.append(
             {
                 'section': sec,
@@ -133,7 +143,7 @@ def section_performance_rows(threshold: float, term=None):
                 'passing': passing,
                 'pass_pct': pass_pct,
                 'mean_pct': mean_pct,
-                'graded_count': len(pcts),
+                'graded_count': n_graded,
             }
         )
     return rows
@@ -150,29 +160,34 @@ def student_overall_averages(term=None):
     return ranked
 
 
-def at_risk_and_honor_lists(threshold: float, honor_threshold: float, term=None, limit=20):
+def at_risk_and_honor_lists(threshold: float, honor_threshold: float, term=None, limit=20, ranked=None):
     """
-    Lowest overall averages below ``threshold``, and highest above ``honor_threshold``.
+    Lowest overall averages below ``threshold``, and highest at/above ``max(honor_threshold, threshold)``.
     """
-    ranked = student_overall_averages(term=term)
+    if ranked is None:
+        ranked = student_overall_averages(term=term)
+    effective_honor = max(honor_threshold, threshold)
     at_risk = [(s, p) for s, p in ranked if p < threshold][:limit]
-    honor = [(s, p) for s, p in reversed(ranked) if p >= honor_threshold][:limit]
+    honor = [(s, p) for s, p in reversed(ranked) if p >= effective_honor][:limit]
     return at_risk, honor
 
 
-def overall_school_stats(term=None):
+def overall_school_stats(term=None, ranked=None):
     """Mean overall % and count of students with a computable overall average."""
-    ranked = student_overall_averages(term=term)
+    if ranked is None:
+        ranked = student_overall_averages(term=term)
     if not ranked:
         return None, 0
     pcts = [p for _s, p in ranked]
     return round(sum(pcts) / len(pcts), 1), len(pcts)
 
 
-def grade_distribution_bins(term=None):
+def grade_distribution_bins(term=None, ranked=None):
     """Histogram buckets for overall student averages."""
+    if ranked is None:
+        ranked = student_overall_averages(term=term)
     b = {'90': 0, '80': 0, '70': 0, '60': 0, 'low': 0}
-    for _st, o in student_overall_averages(term=term):
+    for _st, o in ranked:
         if o >= 90:
             b['90'] += 1
         elif o >= 80:
@@ -219,7 +234,10 @@ def subject_mean_scores(term=None):
     out = []
     for subj in subjects:
         best_by_student = {}
-        for en in Enrollment.objects.filter(section__subject=subj).select_related('student'):
+        en_qs = Enrollment.objects.filter(section__subject=subj).select_related('student', 'section')
+        if term is not None:
+            en_qs = en_qs.filter(section__school_year=term.school_year)
+        for en in en_qs:
             sid = en.student_id
             s = enrollment_course_summary(en, term=term, student_view=False)
             cp = s['course_pct']

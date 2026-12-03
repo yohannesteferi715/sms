@@ -1,6 +1,7 @@
 """Parse dashboard query parameters (no HTTP response logic)."""
 
-from school.models import AcademicTerm, Subject
+from school.models import Subject
+from school.views.access import resolve_academic_term
 
 
 def parse_threshold(raw, default: float, lo: float = 0.0, hi: float = 100.0) -> float:
@@ -12,17 +13,19 @@ def parse_threshold(raw, default: float, lo: float = 0.0, hi: float = 100.0) -> 
 
 
 def resolve_term_from_get(get):
-    raw = get.get('term')
-    if not raw:
-        return None
-    return AcademicTerm.objects.filter(pk=raw).first()
+    return resolve_academic_term(get.get('term'))
 
 
-def selected_subject_ids_from_getlist(getlist):
+def selected_subject_ids_from_getlist(getlist, *, is_submitted: bool = False):
     raw_subjects = getlist('subject')
     if raw_subjects:
-        try:
-            return [int(x) for x in raw_subjects]
-        except ValueError:
-            return []
+        ids = []
+        for x in raw_subjects:
+            try:
+                ids.append(int(x))
+            except (TypeError, ValueError):
+                continue
+        return ids
+    if is_submitted:
+        return []
     return list(Subject.objects.values_list('pk', flat=True))
