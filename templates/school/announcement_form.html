@@ -12,8 +12,8 @@
     </div>
     {% endfor %}
     <div class="flex gap-2 pt-2">
-        <button type="submit" class="rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700">Publish</button>
-        <a href="{% url 'school:announcement_list' %}" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Cancel</a>
+        <button type="submit" class="rh-btn-primary">Publish</button>
+        <a href="{% url 'school:announcement_list' %}" class="rh-btn-secondary">Cancel</a>
     </div>
 </form>
 {% endblock %}

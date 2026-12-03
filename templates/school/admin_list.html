@@ -6,7 +6,7 @@
         <h1 class="text-3xl font-bold text-slate-900">School administrators</h1>
         <p class="text-slate-600">Accounts allowed to register students, manage classes, and add administrators</p>
     </div>
-    <a href="{% url 'school:admin_add' %}" class="rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-teal-700">Add administrator</a>
+    <a href="{% url 'school:admin_add' %}" class="rh-btn-primary">Add administrator</a>
 </div>
 
 <div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
@@ -35,9 +35,9 @@
                 </td>
                 <td class="px-4 py-3 text-right whitespace-nowrap">
                     {% if a.pk == user.pk %}
-                    <a href="{% url 'school:password_change' %}" class="text-teal-600 hover:underline">Change password</a>
+                    <a href="{% url 'school:password_change' %}" class="rh-btn-violet-soft px-2.5 py-1 text-xs">Change password</a>
                     {% elif user.is_superuser or not a.is_superuser %}
-                    <a href="{% url 'school:admin_set_password' a.pk %}?next={% url 'school:admin_list' %}" class="text-teal-600 hover:underline">Reset password</a>
+                    <a href="{% url 'school:admin_set_password' a.pk %}?next={% url 'school:admin_list' %}" class="rh-btn-sky-soft px-2.5 py-1 text-xs">Reset password</a>
                     {% else %}
                     <span class="text-xs text-slate-400">Protected</span>
                     {% endif %}

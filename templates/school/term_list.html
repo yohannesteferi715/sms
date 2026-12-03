@@ -6,7 +6,7 @@
         <h1 class="text-3xl font-bold text-slate-900">Academic terms</h1>
         <p class="text-slate-600">Grading periods by school year</p>
     </div>
-    <a href="{% url 'school:term_add' %}" class="rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-teal-700">Add term</a>
+    <a href="{% url 'school:term_add' %}" class="rh-btn-primary">Add term</a>
 </div>
 
 <div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
@@ -27,10 +27,9 @@
                 <td class="px-4 py-3">{{ t.school_year }}</td>
                 <td class="px-4 py-3 text-slate-600">{{ t.starts_on }} → {{ t.ends_on }}</td>
                 <td class="px-4 py-3">{% if t.is_current %}<span class="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-800">Current</span>{% else %}—{% endif %}</td>
-                <td class="px-4 py-3 text-right text-sm">
-                    <a href="{% url 'school:term_edit' t.pk %}" class="text-teal-600 hover:underline">Edit</a>
-                    ·
-                    <a href="{% url 'school:term_delete' t.pk %}" class="text-red-600 hover:underline">Delete</a>
+                <td class="px-4 py-3 text-right text-sm space-x-1">
+                    <a href="{% url 'school:term_edit' t.pk %}" class="rh-btn-amber-soft px-2.5 py-1 text-xs">Edit</a>
+                    <a href="{% url 'school:term_delete' t.pk %}" class="rh-btn-danger px-2.5 py-1 text-xs">Delete</a>
                 </td>
             </tr>
             {% empty %}

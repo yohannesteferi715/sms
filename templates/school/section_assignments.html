@@ -6,10 +6,10 @@
         <h1 class="text-3xl font-bold text-slate-900">Assignments</h1>
         <p class="text-slate-600">{{ section.name }}</p>
     </div>
-    <a href="{{ section.get_absolute_url }}" class="text-sm text-teal-600 hover:underline">← Back to section</a>
+    <a href="{{ section.get_absolute_url }}" class="rh-btn-secondary py-1.5 text-xs">← Back to section</a>
 </div>
 
-<div class="mb-6 rounded-lg border border-sky-100 bg-sky-50 px-4 py-3 text-sm text-sky-950">
+<div class="mb-6 rounded-xl border border-sky-200 bg-sky-50/70 px-4 py-3 text-sm text-sky-950">
     <strong>Evaluate students:</strong> open an assignment → use the grade grid to type scores, or <strong>import an Excel (.xlsx)</strong> with <code class="rounded bg-white/80 px-1">student_id</code> and <code class="rounded bg-white/80 px-1">points</code>. Leave <strong>Grades published</strong> off until scores should appear on the student portal; students can then accept or reject each mark (you get a dashboard alert if they reject or comment).
 </div>
 
@@ -28,7 +28,7 @@
                 {% if field.errors %}<p class="mt-1 text-sm text-red-600">{{ field.errors.0 }}</p>{% endif %}
             </div>
             {% endfor %}
-            <button type="submit" class="rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700">Add assignment</button>
+            <button type="submit" class="rh-btn-primary">Add assignment</button>
         </form>
     </div>
     <div>
@@ -37,12 +37,12 @@
             {% for a in assignments %}
             <li class="px-4 py-3 flex flex-wrap justify-between gap-2">
                 <div>
-                    <a href="{% url 'school:assignment_grades' a.pk %}" class="font-medium text-teal-700 hover:underline">{{ a.title }}</a>
+                    <a href="{% url 'school:assignment_grades' a.pk %}" class="rh-link">{{ a.title }}</a>
                     <p class="text-xs text-slate-500">{{ a.assessment_type.name }}{% if a.term %} · {{ a.term.name }}{% endif %} · /{{ a.max_points }} pts{% if a.due_date %} · Due {{ a.due_date }}{% endif %}{% if not a.grades_published %} · <span class="text-amber-700">Scores hidden</span>{% endif %}</p>
                 </div>
-                <div class="flex shrink-0 gap-2 text-xs">
-                    <a href="{% url 'school:assignment_edit' a.pk %}" class="text-slate-600 hover:text-teal-600">Edit</a>
-                    <a href="{% url 'school:assignment_grades' a.pk %}" class="text-slate-600 hover:text-teal-600">Grades</a>
+                <div class="flex shrink-0 items-center gap-1.5 text-xs">
+                    <a href="{% url 'school:assignment_edit' a.pk %}" class="rh-btn-amber-soft px-2.5 py-1 text-xs">Edit</a>
+                    <a href="{% url 'school:assignment_grades' a.pk %}" class="rh-btn-violet-soft px-2.5 py-1 text-xs">Grades</a>
                 </div>
             </li>
             {% empty %}

@@ -6,7 +6,7 @@
         <h1 class="text-3xl font-bold text-slate-900">Teachers</h1>
         <p class="text-slate-600">Staff directory</p>
     </div>
-    <a href="{% url 'school:teacher_add' %}" class="rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-teal-700">Add teacher</a>
+    <a href="{% url 'school:teacher_add' %}" class="rh-btn-primary">Add teacher</a>
 </div>
 
 <div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
@@ -22,10 +22,10 @@
         <tbody class="divide-y divide-slate-100">
             {% for t in teachers %}
             <tr class="hover:bg-slate-50">
-                <td class="px-4 py-3"><a href="{{ t.get_absolute_url }}" class="font-medium text-teal-700 hover:underline">{{ t }}</a></td>
+                <td class="px-4 py-3"><a href="{{ t.get_absolute_url }}" class="rh-link">{{ t }}</a></td>
                 <td class="px-4 py-3 font-mono">{{ t.employee_id }}</td>
                 <td class="px-4 py-3 text-slate-600">{{ t.department|default:"—" }}</td>
-                <td class="px-4 py-3 text-right"><a href="{% url 'school:teacher_edit' t.pk %}" class="text-teal-600 hover:underline">Edit</a></td>
+                <td class="px-4 py-3 text-right"><a href="{% url 'school:teacher_edit' t.pk %}" class="rh-btn-amber-soft px-2.5 py-1 text-xs">Edit</a></td>
             </tr>
             {% empty %}
             <tr><td colspan="4" class="px-4 py-8 text-center text-slate-500">No teachers yet.</td></tr>

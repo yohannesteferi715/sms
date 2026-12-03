@@ -6,9 +6,9 @@
         <h1 class="text-3xl font-bold text-slate-900">Edit assignment</h1>
         <p class="text-slate-600">{{ section.name }}</p>
     </div>
-    <div class="flex flex-wrap gap-3 text-sm">
-        <a href="{% url 'school:assignment_grades' object.pk %}" class="text-teal-600 hover:underline">Grade grid →</a>
-        <a href="{% url 'school:section_assignments' section.pk %}" class="text-teal-600 hover:underline">← All assignments</a>
+    <div class="flex flex-wrap gap-2 text-sm">
+        <a href="{% url 'school:assignment_grades' object.pk %}" class="rh-btn rh-btn-xs rh-btn-violet-soft">Grade grid →</a>
+        <a href="{% url 'school:section_assignments' section.pk %}" class="rh-btn rh-btn-xs rh-btn-secondary">← All assignments</a>
     </div>
 </div>
 
@@ -26,8 +26,8 @@
     </div>
     {% endfor %}
     <div class="flex gap-3 pt-2">
-        <button type="submit" class="rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700">Save</button>
-        <a href="{% url 'school:section_assignments' section.pk %}" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Cancel</a>
+        <button type="submit" class="rh-btn rh-btn-primary">Save</button>
+        <a href="{% url 'school:section_assignments' section.pk %}" class="rh-btn rh-btn-secondary">Cancel</a>
     </div>
 </form>
 {% endblock %}

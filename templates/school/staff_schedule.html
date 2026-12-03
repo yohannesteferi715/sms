@@ -6,7 +6,7 @@
         <h1 class="text-3xl font-bold text-slate-900">My schedule</h1>
         <p class="text-slate-600">Your class sections by period (set period on each section if not already).</p>
     </div>
-    <a href="{% url 'school:dashboard' %}" class="text-sm text-teal-600 hover:underline">← Dashboard</a>
+    <a href="{% url 'school:dashboard' %}" class="rh-btn rh-btn-xs rh-btn-secondary">← Dashboard</a>
 </div>
 
 <div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
@@ -24,14 +24,15 @@
             <tr class="hover:bg-slate-50">
                 <td class="px-4 py-3 font-mono text-slate-700">{% if s.period %}P{{ s.period }}{% else %}—{% endif %}</td>
                 <td class="px-4 py-3">
-                    <a href="{{ s.get_absolute_url }}" class="font-medium text-teal-700 hover:underline">{{ s.name }}</a>
+                    <a href="{{ s.get_absolute_url }}" class="rh-link font-medium">{{ s.name }}</a>
                     <p class="text-xs text-slate-500">{{ s.subject.code }} · {{ s.school_year }}{% if s.homeroom_section %} · {{ s.homeroom_section }}{% endif %}</p>
                 </td>
                 <td class="px-4 py-3 text-slate-600">{{ s.room|default:"—" }}</td>
                 <td class="px-4 py-3 text-right">
-                    <a href="{% url 'school:section_attendance' s.pk %}" class="text-xs text-slate-600 hover:text-teal-600">Attendance</a>
-                    <span class="text-slate-300">·</span>
-                    <a href="{% url 'school:section_assignments' s.pk %}" class="text-xs text-slate-600 hover:text-teal-600">Assignments</a>
+                    <div class="inline-flex items-center gap-1.5">
+                        <a href="{% url 'school:section_attendance' s.pk %}" class="rh-btn rh-btn-xs rh-btn-emerald-soft">Attendance</a>
+                        <a href="{% url 'school:section_assignments' s.pk %}" class="rh-btn rh-btn-xs rh-btn-violet-soft">Assignments</a>
+                    </div>
                 </td>
             </tr>
             {% empty %}

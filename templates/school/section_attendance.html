@@ -7,24 +7,24 @@
         <p class="text-slate-600">{{ section.name }} · {{ section.subject.code }}{% if section.homeroom_section %} · Class {{ section.homeroom_section }}{% endif %}</p>
         <p class="mt-2 max-w-2xl text-sm text-slate-600">You are taking attendance for <strong>your</strong> class. Marks are saved under your account for the office to review.</p>
     </div>
-    <a href="{{ section.get_absolute_url }}" class="text-sm text-teal-600 hover:underline">← Back to section</a>
+    <a href="{{ section.get_absolute_url }}" class="rh-btn-secondary py-1.5 text-xs">← Back to section</a>
 </div>
 
 <form method="get" class="mb-6 flex flex-wrap items-end gap-3">
     <div>
         <label for="date" class="mb-1 block text-sm font-medium text-slate-700">Date</label>
-        <input type="date" id="date" name="date" value="{{ attendance_date|date:'Y-m-d' }}" class="rounded-lg border border-slate-300 px-3 py-2 shadow-sm focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500">
+        <input type="date" id="date" name="date" value="{{ attendance_date|date:'Y-m-d' }}" class="rh-input">
     </div>
-    <button type="submit" class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Load</button>
+    <button type="submit" class="rh-btn-sky-soft">Load</button>
 </form>
 
 <form method="post" class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
     {% csrf_token %}
     {% if rows %}
     <div class="flex flex-wrap gap-2 border-b border-slate-100 bg-slate-50 px-4 py-3">
-        <button type="submit" name="mark_all" value="P" class="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100">Mark all present</button>
-        <button type="submit" name="mark_all" value="A" class="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100">Mark all absent</button>
-        <button type="submit" name="mark_all" value="T" class="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100">Mark all tardy</button>
+        <button type="submit" name="mark_all" value="P" class="rh-btn-emerald-soft py-1.5 text-xs">Mark all present</button>
+        <button type="submit" name="mark_all" value="A" class="rh-btn-danger py-1.5 text-xs">Mark all absent</button>
+        <button type="submit" name="mark_all" value="T" class="rh-btn-amber-soft py-1.5 text-xs">Mark all tardy</button>
         <span class="self-center text-xs text-slate-500">for {{ attendance_date }} (preserves existing notes)</span>
     </div>
     {% endif %}
@@ -61,7 +61,7 @@
     </table>
     {% if rows %}
     <div class="border-t border-slate-100 bg-slate-50 px-4 py-3">
-        <button type="submit" class="rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700">Save attendance</button>
+        <button type="submit" class="rh-btn-primary">Save attendance</button>
     </div>
     {% endif %}
 </form>

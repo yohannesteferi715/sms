@@ -16,11 +16,11 @@
                 {% endfor %}
             </select>
         </form>
-        <button type="button" onclick="window.print()" class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Print / PDF</button>
+        <button type="button" onclick="window.print()" class="rh-btn-sky-soft">Print / PDF</button>
         {% if not student_transcript_portal %}
-        <a href="{{ student.get_absolute_url }}" class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Student profile</a>
+        <a href="{{ student.get_absolute_url }}" class="rh-btn-secondary">Student profile</a>
         {% else %}
-        <a href="{% url 'school:my_dashboard' %}" class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">My portal</a>
+        <a href="{% url 'school:my_dashboard' %}" class="rh-btn-secondary">My portal</a>
         {% endif %}
     </div>
 </div>
@@ -31,7 +31,7 @@
         <p class="text-sm text-slate-600">Official transcript summary{% if term_filter %} — {{ term_filter.name }} {{ term_filter.school_year }}{% endif %}</p>
         <p class="mt-2 text-sm"><strong>{{ student.full_name }}</strong> · ID {{ student.student_id }} · Grade {{ student.get_grade_level_display }}</p>
         {% if overall_avg is not None %}
-        <p class="mt-3 text-lg font-semibold text-teal-700">Overall average (equal weight by course): {{ overall_avg|floatformat:1 }}%</p>
+        <p class="mt-3 text-lg font-semibold text-indigo-700">Overall average (equal weight by course): {{ overall_avg|floatformat:1 }}%</p>
         {% endif %}
         {% if student_transcript_portal %}
         <p class="mt-2 text-xs text-slate-500">Averages include only assignments your teachers have published. Hidden scores appear as “pending” in the table.</p>
@@ -43,7 +43,7 @@
         <h3 class="text-lg font-semibold text-slate-900">{{ block.enrollment.section.subject.code }} — {{ block.enrollment.section.name }}</h3>
         <p class="text-sm text-slate-500">{{ block.enrollment.section.school_year }} · Teacher: {{ block.enrollment.section.teacher }}</p>
         {% if block.course_pct is not None %}
-        <p class="mt-2 text-sm font-medium text-slate-700">Course average: <span class="text-teal-600">{{ block.course_pct|floatformat:1 }}%</span> ({{ block.graded_count }} graded item{{ block.graded_count|pluralize }})</p>
+        <p class="mt-2 text-sm font-medium text-slate-700">Course average: <span class="font-semibold text-indigo-600">{{ block.course_pct|floatformat:1 }}%</span> ({{ block.graded_count }} graded item{{ block.graded_count|pluralize }})</p>
         {% elif not block.rows %}
         <p class="mt-2 text-sm text-slate-500">No graded assignments{% if term_filter %} in this term{% endif %}.</p>
         {% endif %}

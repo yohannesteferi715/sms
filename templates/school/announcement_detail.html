@@ -8,9 +8,9 @@
     <div class="mt-6 whitespace-pre-wrap text-slate-700 leading-relaxed">{{ announcement.body }}</div>
     <p class="mt-8">
         {% if user.is_student_user %}
-        <a href="{% url 'school:my_dashboard' %}" class="text-sm text-teal-600 hover:underline">← My portal</a>
+        <a href="{% url 'school:my_dashboard' %}" class="rh-btn-secondary py-1.5 text-xs">← My portal</a>
         {% else %}
-        <a href="{% url 'school:announcement_list' %}" class="text-sm text-teal-600 hover:underline">← All announcements</a>
+        <a href="{% url 'school:announcement_list' %}" class="rh-btn-secondary py-1.5 text-xs">← All announcements</a>
         {% endif %}
     </p>
 </article>

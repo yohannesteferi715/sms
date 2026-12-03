@@ -12,11 +12,11 @@
     </div>
     {% endfor %}
     <div class="flex gap-2 pt-2">
-        <button type="submit" class="rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700">Save</button>
+        <button type="submit" class="rh-btn-primary">Save</button>
         {% if object %}
-        <a href="{{ object.get_absolute_url }}" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Cancel</a>
+        <a href="{{ object.get_absolute_url }}" class="rh-btn-secondary">Cancel</a>
         {% else %}
-        <a href="{% url 'school:incident_list' %}" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Cancel</a>
+        <a href="{% url 'school:incident_list' %}" class="rh-btn-secondary">Cancel</a>
         {% endif %}
     </div>
 </form>

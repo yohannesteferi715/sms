@@ -7,7 +7,7 @@
         <p class="text-slate-600">Course catalog</p>
     </div>
     {% if user.is_school_admin %}
-    <a href="{% url 'school:subject_add' %}" class="rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-teal-700">Add subject</a>
+    <a href="{% url 'school:subject_add' %}" class="rh-btn-primary">Add subject</a>
     {% endif %}
 </div>
 
@@ -15,13 +15,13 @@
     {% for s in subjects %}
     <li class="flex flex-wrap items-center justify-between gap-2 px-4 py-3 hover:bg-slate-50">
         <div>
-            <a href="{{ s.get_absolute_url }}" class="font-medium text-teal-700 hover:underline">{{ s.code }}</a>
+            <a href="{{ s.get_absolute_url }}" class="rh-link">{{ s.code }}</a>
             <span class="text-slate-900"> — {{ s.name }}</span>
         </div>
         {% if user.is_school_admin %}
-        <div class="flex gap-2 text-sm">
-            <a href="{% url 'school:subject_edit' s.pk %}" class="text-teal-600 hover:underline">Edit</a>
-            <a href="{% url 'school:subject_delete' s.pk %}" class="text-red-600 hover:underline">Delete</a>
+        <div class="flex gap-1.5 text-sm">
+            <a href="{% url 'school:subject_edit' s.pk %}" class="rh-btn-amber-soft px-2.5 py-1 text-xs">Edit</a>
+            <a href="{% url 'school:subject_delete' s.pk %}" class="rh-btn-danger px-2.5 py-1 text-xs">Delete</a>
         </div>
         {% endif %}
     </li>

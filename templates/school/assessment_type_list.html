@@ -6,7 +6,7 @@
         <h1 class="text-3xl font-bold text-slate-900">Assessment types</h1>
         <p class="text-slate-600">Teachers pick a type for each graded item (assignment, quiz, final exam, etc.). Sort order controls how types appear on the student portal.</p>
     </div>
-    <a href="{% url 'school:assessment_type_add' %}" class="rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-teal-700">Add type</a>
+    <a href="{% url 'school:assessment_type_add' %}" class="rh-btn-primary">Add type</a>
 </div>
 
 <div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
@@ -23,10 +23,9 @@
             <tr class="hover:bg-slate-50">
                 <td class="px-4 py-3 font-medium text-slate-900">{{ t.name }}</td>
                 <td class="px-4 py-3">{{ t.sort_order }}</td>
-                <td class="px-4 py-3 text-right text-sm">
-                    <a href="{% url 'school:assessment_type_edit' t.pk %}" class="text-teal-600 hover:underline">Edit</a>
-                    ·
-                    <a href="{% url 'school:assessment_type_delete' t.pk %}" class="text-red-600 hover:underline">Delete</a>
+                <td class="px-4 py-3 text-right text-sm space-x-1">
+                    <a href="{% url 'school:assessment_type_edit' t.pk %}" class="rh-btn-amber-soft px-2.5 py-1 text-xs">Edit</a>
+                    <a href="{% url 'school:assessment_type_delete' t.pk %}" class="rh-btn-danger px-2.5 py-1 text-xs">Delete</a>
                 </td>
             </tr>
             {% empty %}

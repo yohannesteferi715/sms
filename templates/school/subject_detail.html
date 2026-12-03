@@ -8,8 +8,8 @@
     </div>
     {% if user.is_school_admin %}
     <div class="flex gap-2">
-        <a href="{% url 'school:subject_edit' subject.pk %}" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Edit</a>
-        <a href="{% url 'school:subject_delete' subject.pk %}" class="rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-100">Delete</a>
+        <a href="{% url 'school:subject_edit' subject.pk %}" class="rh-btn-amber-soft">Edit</a>
+        <a href="{% url 'school:subject_delete' subject.pk %}" class="rh-btn-danger">Delete</a>
     </div>
     {% endif %}
 </div>
@@ -18,7 +18,7 @@
 <ul class="mt-3 divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white shadow-sm">
     {% for sec in sections %}
     <li class="px-4 py-3 hover:bg-slate-50">
-        <a href="{{ sec.get_absolute_url }}" class="font-medium text-teal-700 hover:underline">{{ sec.name }}</a>
+        <a href="{{ sec.get_absolute_url }}" class="rh-link">{{ sec.name }}</a>
         <p class="text-sm text-slate-500">{{ sec.school_year }} · {{ sec.teacher }}</p>
     </li>
     {% empty %}

@@ -6,7 +6,7 @@
         <h1 class="text-3xl font-bold text-slate-900">{{ section.name }}</h1>
         <p class="text-slate-600">{{ section.subject.name }} · {{ section.teacher }}{% if section.homeroom_section %} · Class {{ section.homeroom_section }}{% endif %}{% if section.room %} · Room {{ section.room }}{% endif %}</p>
     </div>
-    <a href="{% url 'school:my_dashboard' %}" class="text-sm text-teal-600 hover:underline">← My portal</a>
+    <a href="{% url 'school:my_dashboard' %}" class="rh-btn rh-btn-xs rh-btn-secondary">← My portal</a>
 </div>
 
 {% for block in assignments_by_type %}
@@ -34,7 +34,7 @@
                 <td class="px-4 py-3 text-slate-500">{{ a.due_date|default:"—" }}</td>
                 <td class="px-4 py-3">
                     {% if a.handout %}
-                    <a href="{{ a.handout.url }}" class="text-teal-600 hover:underline">Download</a>
+                    <a href="{{ a.handout.url }}" class="rh-btn rh-btn-xs rh-btn-sky-soft">Download</a>
                     {% else %}
                     <span class="text-slate-400">—</span>
                     {% endif %}
@@ -47,7 +47,7 @@
                     {% elif g.points == None %}
                     <span class="text-slate-400">Not graded</span>
                     {% else %}
-                    <span class="font-mono font-medium text-teal-800">{{ g.points }} / {{ a.max_points }}</span>
+                    <span class="font-mono font-semibold text-indigo-700">{{ g.points }} / {{ a.max_points }}</span>
                     {% endif %}
                 </td>
                 <td class="px-4 py-3 text-sm text-slate-600">

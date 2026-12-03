@@ -7,8 +7,8 @@
         <p class="rh-page-subtitle mt-1">{{ section.name }} · Max {{ assignment.max_points }} points{% if assignment.due_date %} · Due {{ assignment.due_date }}{% endif %}</p>
     </div>
     <div class="rh-toolbar">
-        <a href="{% url 'school:assignment_grades_csv' assignment.pk %}" class="rh-btn-secondary py-2 text-sm">Export CSV</a>
-        <a href="{% url 'school:section_assignments' section.pk %}" class="rh-btn-ghost text-sm">← All assignments</a>
+        <a href="{% url 'school:assignment_grades_csv' assignment.pk %}" class="rh-btn-sky-soft py-2 text-sm">Export CSV</a>
+        <a href="{% url 'school:section_assignments' section.pk %}" class="rh-btn-secondary py-2 text-sm">← All assignments</a>
     </div>
 </div>
 
@@ -34,7 +34,7 @@
             <label class="rh-label text-xs">Spreadsheet file</label>
             <input type="file" name="excel_file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" class="block text-sm text-slate-600">
         </div>
-        <button type="submit" class="rh-btn-secondary text-sm">Upload &amp; import</button>
+        <button type="submit" class="rh-btn-blue text-sm">Upload &amp; import</button>
     </div>
     <p class="mt-2 text-xs text-slate-500">Tip: use <strong>Export CSV</strong>, open in Excel, save as .xlsx, edit points, then import.</p>
 </form>
@@ -47,7 +47,7 @@
     {% csrf_token %}
     <div class="flex flex-wrap items-center gap-3 border-b border-slate-100 bg-slate-50/90 px-4 py-3">
         <label class="flex cursor-pointer items-center gap-2 text-sm font-medium text-slate-800">
-            <input type="checkbox" name="grades_published" class="h-4 w-4 rounded border-slate-300 text-teal-600" {% if assignment.grades_published %}checked{% endif %}>
+            <input type="checkbox" name="grades_published" class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" {% if assignment.grades_published %}checked{% endif %}>
             Grades published (students can see scores)
         </label>
     </div>

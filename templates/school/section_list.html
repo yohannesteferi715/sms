@@ -7,7 +7,7 @@
         <p class="text-slate-600">{% if user.is_school_admin %}All sections{% else %}Sections you teach{% endif %}</p>
     </div>
     {% if user.is_school_admin %}
-    <a href="{% url 'school:section_add' %}" class="rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-teal-700">New section</a>
+    <a href="{% url 'school:section_add' %}" class="rh-btn-primary">New section</a>
     {% endif %}
 </div>
 
@@ -26,15 +26,14 @@
         <tbody class="divide-y divide-slate-100">
             {% for s in sections %}
             <tr class="hover:bg-slate-50">
-                <td class="px-4 py-3"><a href="{{ s.get_absolute_url }}" class="font-medium text-teal-700 hover:underline">{{ s.name }}</a></td>
+                <td class="px-4 py-3"><a href="{{ s.get_absolute_url }}" class="rh-link">{{ s.name }}</a></td>
                 <td class="px-4 py-3">{{ s.subject.code }}</td>
                 <td class="px-4 py-3 text-slate-600">{{ s.teacher }}</td>
                 <td class="px-4 py-3">{{ s.school_year }}</td>
                 <td class="px-4 py-3">{{ s.enrolled }}</td>
-                <td class="px-4 py-3 text-right whitespace-nowrap">
-                    <a href="{% url 'school:section_attendance' s.pk %}" class="text-teal-600 hover:underline">Attendance</a>
-                    ·
-                    <a href="{% url 'school:section_assignments' s.pk %}" class="text-teal-600 hover:underline">Grades</a>
+                <td class="px-4 py-3 text-right whitespace-nowrap space-x-1">
+                    <a href="{% url 'school:section_attendance' s.pk %}" class="rh-btn-emerald-soft px-2.5 py-1 text-xs">Attendance</a>
+                    <a href="{% url 'school:section_assignments' s.pk %}" class="rh-btn-violet-soft px-2.5 py-1 text-xs">Grades</a>
                 </td>
             </tr>
             {% empty %}
