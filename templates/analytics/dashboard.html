@@ -10,12 +10,12 @@
         </p>
     </div>
     <div class="flex flex-wrap items-center gap-2 print:hidden">
-        <a href="{% url 'analytics:dashboard' %}?{{ csv_export_query }}" class="rh-btn-secondary">
-            <svg class="h-4 w-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3"/></svg>
+        <a href="{% url 'analytics:dashboard' %}?{{ csv_export_query }}" class="rh-btn-sky-soft">
+            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3"/></svg>
             Export Report
         </a>
-        <button type="button" id="toggle-filters-btn" class="rh-btn-secondary">
-            <svg class="h-4 w-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3c2.755 0 5.455.232 8.083.678.533.09.917.556.917 1.096v1.044a2.25 2.25 0 0 1-.659 1.591l-5.432 5.432a2.25 2.25 0 0 0-.659 1.591v2.927a2.25 2.25 0 0 1-1.244 2.013L9.75 21v-6.568a2.25 2.25 0 0 0-.659-1.591L3.659 7.409A2.25 2.25 0 0 1 3 5.818V4.774c0-.54.384-1.006.917-1.096A48.32 48.32 0 0 1 12 3Z"/></svg>
+        <button type="button" id="toggle-filters-btn" class="rh-btn-amber-soft">
+            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3c2.755 0 5.455.232 8.083.678.533.09.917.556.917 1.096v1.044a2.25 2.25 0 0 1-.659 1.591l-5.432 5.432a2.25 2.25 0 0 0-.659 1.591v2.927a2.25 2.25 0 0 1-1.244 2.013L9.75 21v-6.568a2.25 2.25 0 0 0-.659-1.591L3.659 7.409A2.25 2.25 0 0 1 3 5.818V4.774c0-.54.384-1.006.917-1.096A48.32 48.32 0 0 1 12 3Z"/></svg>
             Customize Filters
         </button>
         <button type="button" onclick="window.print()" class="rh-btn-primary">
@@ -78,36 +78,56 @@
 
 {# 4 KPI Cards #}
 <div class="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-    <div class="rh-stat-card">
-        <p class="text-xs font-medium text-slate-500">School Mean Overall</p>
+    <div class="rh-stat-card border-t-2 border-t-blue-500">
+        <div class="flex items-center justify-between gap-2">
+            <p class="text-xs font-medium text-slate-500">School Mean Overall</p>
+            <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 0 1 3 19.875v-6.75ZM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V8.625ZM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V4.125Z"/></svg>
+            </span>
+        </div>
         <p class="mt-2 text-3xl font-bold tabular-nums text-blue-600">{% if school_mean is not None %}{{ school_mean }}%{% else %}—{% endif %}</p>
         <div class="mt-3 flex items-center justify-between text-xs">
             <span class="text-slate-500">{{ school_n }} graded student{{ school_n|pluralize }}</span>
-            <span class="font-semibold text-blue-600">{% if term %}{{ term.name }}{% else %}All terms{% endif %}</span>
+            <span class="rounded-full bg-blue-50 px-2 py-0.5 font-semibold text-blue-700">{% if term %}{{ term.name }}{% else %}All terms{% endif %}</span>
         </div>
     </div>
-    <div class="rh-stat-card">
-        <p class="text-xs font-medium text-slate-500">Attendance ({{ since_days }}d)</p>
+    <div class="rh-stat-card border-t-2 border-t-emerald-500">
+        <div class="flex items-center justify-between gap-2">
+            <p class="text-xs font-medium text-slate-500">Attendance ({{ since_days }}d)</p>
+            <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
+                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg>
+            </span>
+        </div>
         <p class="mt-2 text-3xl font-bold tabular-nums text-emerald-600">{% if att.pct is not None %}{{ att.pct }}%{% else %}—{% endif %}</p>
         <div class="mt-3 flex items-center justify-between text-xs">
             <span class="text-slate-500">{{ att.good }} of {{ att.total }} non-absent</span>
-            <span class="font-semibold text-emerald-600">Since {{ att.since|date:"M j" }}</span>
+            <span class="rounded-full bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-700">Since {{ att.since|date:"M j" }}</span>
         </div>
     </div>
-    <div class="rh-stat-card">
-        <p class="text-xs font-medium text-slate-500">Pass All Selected</p>
+    <div class="rh-stat-card border-t-2 border-t-purple-500">
+        <div class="flex items-center justify-between gap-2">
+            <p class="text-xs font-medium text-slate-500">Pass All Selected</p>
+            <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-purple-50 text-purple-600">
+                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M4.26 10.147a60.438 60.438 0 0 0-.491 6.347A48.62 48.62 0 0 1 12 20.904a48.62 48.62 0 0 1 8.232-4.41 60.46 60.46 0 0 0-.491-6.347m-15.482 0a50.636 50.636 0 0 0-2.658-.813A59.906 59.906 0 0 1 12 3.493a59.903 59.903 0 0 1 10.399 5.84c-.896.248-1.783.52-2.658.814m-15.482 0A50.717 50.717 0 0 1 12 13.489a50.702 50.702 0 0 1 7.74-3.342"/></svg>
+            </span>
+        </div>
         <p class="mt-2 text-3xl font-bold tabular-nums text-purple-600">{{ pass_all_count }}</p>
         <div class="mt-3 flex items-center justify-between text-xs">
             <span class="text-slate-500">of {{ pass_all_eligible }} eligible</span>
-            <span class="font-semibold text-purple-600">≥ {{ threshold }}%</span>
+            <span class="rounded-full bg-purple-50 px-2 py-0.5 font-semibold text-purple-700">≥ {{ threshold }}%</span>
         </div>
     </div>
-    <div class="rh-stat-card">
-        <p class="text-xs font-medium text-slate-500">Open Incidents</p>
+    <div class="rh-stat-card border-t-2 {% if incident_open_total %}border-t-rose-500{% else %}border-t-emerald-500{% endif %}">
+        <div class="flex items-center justify-between gap-2">
+            <p class="text-xs font-medium text-slate-500">Open Incidents</p>
+            <span class="flex h-8 w-8 items-center justify-center rounded-lg {% if incident_open_total %}bg-rose-50 text-rose-600{% else %}bg-emerald-50 text-emerald-600{% endif %}">
+                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z"/></svg>
+            </span>
+        </div>
         <p class="mt-2 text-3xl font-bold tabular-nums {% if incident_open_total %}text-rose-600{% else %}text-emerald-600{% endif %}">{{ incident_open_total }}</p>
         <div class="mt-3 flex items-center justify-between text-xs">
             <span class="text-slate-500">Unresolved discipline</span>
-            <a href="{% url 'school:incident_list' %}?resolved=0" class="font-semibold text-indigo-600 hover:underline">Review →</a>
+            <a href="{% url 'school:incident_list' %}?resolved=0" class="rounded-full bg-rose-50 px-2 py-0.5 font-semibold text-rose-700 hover:bg-rose-100">Review →</a>
         </div>
     </div>
 </div>

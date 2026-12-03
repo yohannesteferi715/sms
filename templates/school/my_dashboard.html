@@ -8,30 +8,30 @@
         <p class="mt-1 text-sm text-slate-500">{{ student.student_id }} · {{ student.get_grade_level_display }}</p>
     </div>
     <div class="flex flex-wrap gap-2">
-        <a href="{% url 'school:my_schedule' %}" class="rh-btn-secondary">My Schedule</a>
+        <a href="{% url 'school:my_schedule' %}" class="rh-btn-sky-soft">My Schedule</a>
         <a href="{% url 'school:my_transcript' %}" class="rh-btn-primary">Full Transcript</a>
     </div>
 </div>
 
 <div class="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-    <div class="rh-stat-card">
+    <div class="rh-stat-card border-t-2 border-t-blue-500">
         <p class="text-xs font-medium text-slate-500">Enrolled Classes</p>
         <p class="mt-2 text-3xl font-bold tabular-nums text-blue-600">{{ enrollments|length }}</p>
         <p class="mt-2 text-xs text-slate-500">Current sections</p>
     </div>
-    <div class="rh-stat-card">
+    <div class="rh-stat-card border-t-2 border-t-purple-500">
         <p class="text-xs font-medium text-slate-500">Published Results</p>
         <p class="mt-2 text-3xl font-bold tabular-nums text-purple-600">{{ recent_grades|length }}</p>
         <p class="mt-2 text-xs text-slate-500">Recent graded items</p>
     </div>
-    <div class="rh-stat-card">
+    <div class="rh-stat-card border-t-2 border-t-emerald-500">
         <p class="text-xs font-medium text-slate-500">Upcoming Dates</p>
         <p class="mt-2 text-3xl font-bold tabular-nums text-emerald-600">{{ calendar_events|length }}</p>
         <p class="mt-2 text-xs text-slate-500">School calendar</p>
     </div>
-    <div class="rh-stat-card">
+    <div class="rh-stat-card border-t-2 border-t-amber-500">
         <p class="text-xs font-medium text-slate-500">School Messages</p>
-        <p class="mt-2 text-3xl font-bold tabular-nums text-slate-800">{{ announcements|length }}</p>
+        <p class="mt-2 text-3xl font-bold tabular-nums text-amber-600">{{ announcements|length }}</p>
         <p class="mt-2 text-xs text-slate-500">Active notices</p>
     </div>
 </div>
@@ -49,7 +49,7 @@
                     <a href="{% url 'school:my_class_detail' e.pk %}" class="block truncate font-medium text-slate-900 hover:text-indigo-600">{{ e.section.name }}</a>
                     <p class="text-xs text-slate-500">{{ e.section.subject.code }} · {{ e.section.teacher }}{% if e.section.room %} · Room {{ e.section.room }}{% endif %}</p>
                 </div>
-                <a href="{% url 'school:my_class_detail' e.pk %}" class="shrink-0 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50">Open</a>
+                <a href="{% url 'school:my_class_detail' e.pk %}" class="rh-btn-violet-soft shrink-0 px-2.5 py-1 text-xs">Open</a>
             </li>
             {% empty %}
             <li class="py-8 text-center text-sm text-slate-400">You are not enrolled in any classes yet.</li>
