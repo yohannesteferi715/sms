@@ -4,7 +4,26 @@ from collections import defaultdict
 from datetime import date
 from decimal import Decimal
 
-from .models import AcademicTerm, Grade
+from .models import AcademicTerm, Assignment, Grade
+
+
+def letter_grade(pct):
+    """Map numeric percentage [0..100] to a concise letter grade."""
+    if pct is None:
+        return '—'
+    for cutoff, label in (
+        (90, 'A'),
+        (85, 'A-'),
+        (80, 'B+'),
+        (75, 'B'),
+        (70, 'B-'),
+        (65, 'C+'),
+        (60, 'C'),
+        (50, 'D'),
+    ):
+        if pct >= cutoff:
+            return label
+    return 'F'
 
 
 def enrollment_course_summary(enrollment, term=None, student_view=False):
@@ -120,7 +139,9 @@ def student_semester_report(student, term=None, student_view=False):
             {
                 'enrollment': s['enrollment'],
                 'term_cells': [s['term_pcts'].get(t.pk) for t in year_terms],
+                'term_pcts': s['term_pcts'],
                 'course_pct': s['course_pct'],
+                'letter': letter_grade(s['course_pct']),
                 'graded_count': s['graded_count'],
             }
             for s in year_summaries

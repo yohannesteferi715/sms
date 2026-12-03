@@ -16,33 +16,69 @@
 <div class="flex min-h-screen">
     <div id="sidebar-backdrop" class="fixed inset-0 z-40 hidden bg-slate-900/30 backdrop-blur-xs lg:hidden" aria-hidden="true"></div>
 
-    <aside id="app-sidebar" class="fixed inset-y-0 left-0 z-50 flex w-64 shrink-0 -translate-x-full flex-col border-r border-slate-200 bg-white transition-all duration-200 lg:static lg:translate-x-0 print:hidden" aria-label="Primary sidebar">
-        <div class="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-slate-100 px-4">
+    <aside id="app-sidebar" class="fixed inset-y-0 left-0 z-50 flex w-64 shrink-0 -translate-x-full flex-col transition-all duration-200 lg:static lg:translate-x-0 print:hidden {% if user.is_student_user %}rh-student-sidebar text-white{% else %}border-r border-slate-200 bg-white{% endif %}" aria-label="Primary sidebar">
+        <div class="flex h-14 shrink-0 items-center justify-between gap-2 px-4 {% if user.is_student_user %}border-b border-white/10{% else %}border-b border-slate-100{% endif %}">
             <a href="{% if user.is_student_user %}{% url 'school:my_dashboard' %}{% else %}{% url 'school:dashboard' %}{% endif %}" class="flex min-w-0 items-center gap-3">
+                {% if user.is_student_user %}
+                <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/15 text-white ring-1 ring-white/20" aria-hidden="true">
+                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M4.26 10.147a60.438 60.438 0 0 0-.491 6.347A48.62 48.62 0 0 1 12 20.904a48.62 48.62 0 0 1 8.232-4.41 60.46 60.46 0 0 0-.491-6.347m-15.482 0a50.636 50.636 0 0 0-2.658-.813A59.906 59.906 0 0 1 12 3.493a59.903 59.903 0 0 1 10.399 5.84c-.896.248-1.783.52-2.658.814m-15.482 0A50.717 50.717 0 0 1 12 13.489a50.702 50.702 0 0 1 7.74-3.342"/></svg>
+                </span>
+                <div class="min-w-0 leading-tight">
+                    <span class="block truncate text-sm font-bold tracking-tight text-white">SMS</span>
+                    <span class="block truncate text-[11px] text-slate-300">Student Portal</span>
+                </div>
+                {% else %}
                 <span class="rh-brand-mark" aria-hidden="true">RH</span>
                 <div class="min-w-0 leading-tight">
                     <span class="block truncate text-sm font-semibold text-slate-900">Riverside High</span>
-                    <span class="block truncate text-[11px] text-slate-500">{% if user.is_student_user %}Student Portal{% else %}School SIS{% endif %}</span>
+                    <span class="block truncate text-[11px] text-slate-500">School SIS</span>
                 </div>
+                {% endif %}
             </a>
-            <button type="button" id="sidebar-close-btn" class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 lg:hidden" aria-label="Close navigation">
+            <button type="button" id="sidebar-close-btn" class="rounded-lg p-1.5 lg:hidden {% if user.is_student_user %}text-slate-300 hover:bg-white/10 hover:text-white{% else %}text-slate-400 hover:bg-slate-100 hover:text-slate-700{% endif %}" aria-label="Close navigation">
                 <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
             </button>
         </div>
 
         <nav class="flex-1 space-y-1 overflow-y-auto px-3 py-4" aria-label="Sidebar navigation">
             {% if user.is_student_user %}
-            <a href="{% url 'school:my_dashboard' %}" class="{% if url_name == 'my_dashboard' or url_name == 'my_class_detail' %}rh-sidebar-link-active{% else %}rh-sidebar-link{% endif %}">
-                <svg class="h-4 w-4 shrink-0 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5 12 4l9 6.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1v-9.5Z"/></svg>
-                <span>My Classes</span>
+            <a href="{% url 'school:my_dashboard' %}" class="{% if url_name == 'my_dashboard' %}rh-student-sidebar-link-active{% else %}rh-student-sidebar-link{% endif %}">
+                <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5 12 4l9 6.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1v-9.5Z"/></svg>
+                <span>Dashboard</span>
             </a>
-            <a href="{% url 'school:my_schedule' %}" class="{% if url_name == 'my_schedule' %}rh-sidebar-link-active{% else %}rh-sidebar-link{% endif %}">
-                <svg class="h-4 w-4 shrink-0 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2Z"/></svg>
-                <span>Schedule</span>
+            <a href="{% url 'school:my_transcript' %}" class="{% if url_name == 'my_transcript' %}rh-student-sidebar-link-active{% else %}rh-student-sidebar-link{% endif %}">
+                <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M4 19V5m0 14h16M8 15v-4m4 4V8m4 7v-2m4 2V6"/></svg>
+                <span>My Grades</span>
             </a>
-            <a href="{% url 'school:my_transcript' %}" class="{% if url_name == 'my_transcript' %}rh-sidebar-link-active{% else %}rh-sidebar-link{% endif %}">
-                <svg class="h-4 w-4 shrink-0 text-violet-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5.586a1 1 0 0 1 .707.293l5.414 5.414a1 1 0 0 1 .293.707V19a2 2 0 0 1-2 2Z"/></svg>
-                <span>Transcript</span>
+            <a href="{% url 'school:my_dashboard' %}#my-classes-section" class="{% if url_name == 'my_class_detail' %}rh-student-sidebar-link-active{% else %}rh-student-sidebar-link{% endif %}">
+                <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2"/></svg>
+                <span>Assignments &amp; Classes</span>
+            </a>
+            <a href="{% url 'school:my_schedule' %}" class="{% if url_name == 'my_schedule' %}rh-student-sidebar-link-active{% else %}rh-student-sidebar-link{% endif %}">
+                <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2Z"/></svg>
+                <span>Timetable</span>
+            </a>
+            <div class="pt-1">
+                <button type="button" id="academic-record-toggle" class="rh-student-sidebar-link w-full justify-between" aria-expanded="true">
+                    <span class="flex items-center gap-3">
+                        <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+                        <span>Academic Record</span>
+                    </span>
+                    <svg id="academic-record-chevron" class="h-3.5 w-3.5 text-slate-300 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="m19 9-7 7-7-7"/></svg>
+                </button>
+                <div id="academic-record-menu" class="mt-1 space-y-1 pl-9 pr-2">
+                    <a href="{% url 'school:my_transcript' %}" class="block rounded-lg px-2.5 py-1.5 text-xs text-slate-300 transition hover:bg-white/10 hover:text-white">• Semester Results</a>
+                    <span class="block px-2.5 py-1 text-xs text-slate-400">• Grades 1 – 12</span>
+                </div>
+            </div>
+            <a href="{% url 'school:my_dashboard' %}#school-messages-section" class="rh-student-sidebar-link justify-between">
+                <span class="flex items-center gap-3">
+                    <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M7.5 8.25h9m-9 3H12m-9.75 1.51c0 1.6 1.123 2.994 2.707 3.227 1.129.166 2.27.293 3.423.379.35.026.67.21.865.501L12 21l2.755-4.133a1.14 1.14 0 0 1 .865-.501 48.172 48.172 0 0 0 3.423-.379c1.584-.233 2.707-1.626 2.707-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.394 48.394 0 0 0 12 3c-2.392 0-4.744.175-7.043.513C3.373 3.746 2.25 5.14 2.25 6.741v6.018Z"/></svg>
+                    <span>Messages</span>
+                </span>
+                {% if announcements %}
+                <span class="flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-rose-500 px-1.5 text-[10px] font-bold text-white">{{ announcements|length }}</span>
+                {% endif %}
             </a>
             {% else %}
             <a href="{% url 'school:dashboard' %}" class="{% if url_name == 'dashboard' and ns == 'school' %}rh-sidebar-link-active{% else %}rh-sidebar-link{% endif %}">
@@ -108,11 +144,20 @@
             {% endif %}
         </nav>
 
-        <div class="shrink-0 space-y-1 border-t border-slate-100 p-3">
-            <a href="{% url 'school:password_change' %}" class="{% if 'password_change' in url_name %}rh-sidebar-link-active{% else %}rh-sidebar-link{% endif %}">
+        <div class="shrink-0 space-y-1 p-3 {% if user.is_student_user %}border-t border-white/10{% else %}border-t border-slate-100{% endif %}">
+            <a href="{% url 'school:password_change' %}" class="{% if user.is_student_user %}{% if 'password_change' in url_name %}rh-student-sidebar-link-active{% else %}rh-student-sidebar-link{% endif %}{% else %}{% if 'password_change' in url_name %}rh-sidebar-link-active{% else %}rh-sidebar-link{% endif %}{% endif %}">
                 <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z"/></svg>
-                <span>Password</span>
+                <span>{% if user.is_student_user %}Settings · Password{% else %}Password{% endif %}</span>
             </a>
+            {% if user.is_student_user %}
+            <form action="{% url 'school:logout' %}" method="post">
+                {% csrf_token %}
+                <button type="submit" class="rh-student-sidebar-link w-full text-left">
+                    <svg class="h-4 w-4 shrink-0 text-slate-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6a2.25 2.25 0 0 0-2.25 2.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15m3 0 3-3m0 0-3-3m3 3H9"/></svg>
+                    <span>Logout</span>
+                </button>
+            </form>
+            {% endif %}
             {% if user.is_staff %}
             <a href="{% url 'admin:index' %}" class="rh-sidebar-link">
                 <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M10.343 3.94c.09-.542.56-.94 1.11-.94h1.093c.55 0 1.02.398 1.11.94l.149.894c.07.424.384.764.78.93.398.164.855.142 1.205-.108l.737-.527a1.125 1.125 0 0 1 1.45.12l.773.774c.39.389.44 1.002.12 1.45l-.527.737c-.25.35-.272.806-.107 1.204.165.397.505.71.93.78l.893.15c.543.09.94.56.94 1.109v1.094c0 .55-.397 1.02-.94 1.11l-.893.149c-.425.07-.765.383-.93.78-.165.398-.143.854.107 1.204l.527.738c.32.447.269 1.06-.12 1.45l-.774.773a1.125 1.125 0 0 1-1.449.12l-.738-.527c-.35-.25-.806-.272-1.203-.107-.397.165-.71.505-.781.929l-.149.894c-.09.542-.56.94-1.11.94h-1.094c-.55 0-1.019-.398-1.11-.94l-.148-.894c-.071-.424-.384-.764-.781-.93-.398-.164-.854-.142-1.204.108l-.738.527c-.447.32-1.06.269-1.45-.12l-.773-.774a1.125 1.125 0 0 1-.12-1.45l.527-.737c.25-.35.273-.806.108-1.204-.165-.397-.505-.71-.93-.78l-.894-.15c-.542-.09-.94-.56-.94-1.109v-1.094c0-.55.398-1.02.94-1.11l.894-.149c.424-.07.765-.383.93-.78.165-.398.143-.854-.107-1.204l-.527-.738a1.125 1.125 0 0 1 .12-1.45l.773-.773a1.125 1.125 0 0 1 1.45-.12l.737.527c.35.25.807.272 1.204.107.397-.165.71-.505.78-.929l.15-.894Z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/></svg>
@@ -137,6 +182,8 @@
                         <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0 1 18 14.158V11a6.002 6.002 0 0 0-4-5.659V5a2 2 0 1 0-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 1 1-6 0v-1m6 0H9"/></svg>
                         {% if grade_feedback_notifications %}
                         <span class="absolute -right-1 -top-1 flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white">{{ grade_feedback_notifications|length }}</span>
+                        {% elif user.is_student_user and announcements %}
+                        <span class="absolute -right-1 -top-1 flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white">{{ announcements|length }}</span>
                         {% endif %}
                     </button>
                     <div id="notif-popover" class="absolute right-0 mt-2 hidden w-80 rounded-xl border border-slate-200 bg-white p-3 shadow-lg">
@@ -157,16 +204,35 @@
                             </li>
                             {% endfor %}
                         </ul>
+                        {% elif user.is_student_user and announcements %}
+                        <ul class="max-h-64 space-y-2 overflow-y-auto text-xs">
+                            {% for a in announcements|slice:":5" %}
+                            <li class="rounded-lg border border-slate-100 bg-slate-50 p-2.5">
+                                <a href="{{ a.get_absolute_url }}" class="font-medium text-slate-900 hover:text-blue-600">{{ a.title }}</a>
+                                <p class="mt-0.5 text-slate-500">{{ a.created_at|date:"M j, Y" }}</p>
+                            </li>
+                            {% endfor %}
+                        </ul>
                         {% else %}
-                        <p class="py-3 text-center text-xs text-slate-500">No unread grade feedback alerts on this view.</p>
+                        <p class="py-3 text-center text-xs text-slate-500">No unread notifications on this view.</p>
                         {% endif %}
                     </div>
                 </div>
 
+                {% if user.is_student_user %}
+                <div class="hidden items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 px-2.5 py-1 sm:flex">
+                    <span class="flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-br from-blue-600 to-indigo-600 text-[11px] font-bold text-white">{{ user.first_name|default:user.username|slice:":1"|upper }}{{ user.last_name|slice:":1"|upper }}</span>
+                    <div class="leading-tight">
+                        <span class="block max-w-[9rem] truncate text-xs font-semibold text-slate-800">{{ user.get_full_name|default:user.username }}</span>
+                        <span class="block text-[10px] text-slate-500">{% if student %}{{ student.get_grade_level_display }}{% else %}{{ user.get_role_display }}{% endif %}</span>
+                    </div>
+                </div>
+                {% else %}
                 <div class="hidden items-center gap-2 rounded-lg border border-slate-200 bg-slate-50/80 px-2.5 py-1 sm:flex">
                     <span class="max-w-[9rem] truncate text-xs font-medium text-slate-700">{{ user.get_full_name|default:user.username }}</span>
-                    <span class="rounded-md px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide ring-1 {% if user.is_school_admin %}bg-indigo-50 text-indigo-700 ring-indigo-200{% elif user.is_student_user %}bg-sky-50 text-sky-700 ring-sky-200{% else %}bg-emerald-50 text-emerald-700 ring-emerald-200{% endif %}">{{ user.get_role_display }}</span>
+                    <span class="rounded-md px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide ring-1 {% if user.is_school_admin %}bg-indigo-50 text-indigo-700 ring-indigo-200{% else %}bg-emerald-50 text-emerald-700 ring-emerald-200{% endif %}">{{ user.get_role_display }}</span>
                 </div>
+                {% endif %}
 
                 <form action="{% url 'school:logout' %}" method="post" class="inline">
                     {% csrf_token %}
@@ -258,6 +324,17 @@
                 bellPop.classList.add('hidden');
                 bellBtn.setAttribute('aria-expanded', 'false');
             }
+        });
+    }
+
+    const acadBtn = document.getElementById('academic-record-toggle');
+    const acadMenu = document.getElementById('academic-record-menu');
+    const acadChev = document.getElementById('academic-record-chevron');
+    if (acadBtn && acadMenu) {
+        acadBtn.addEventListener('click', () => {
+            const collapsed = acadMenu.classList.toggle('hidden');
+            acadBtn.setAttribute('aria-expanded', String(!collapsed));
+            if (acadChev) acadChev.classList.toggle('-rotate-90', collapsed);
         });
     }
 })();

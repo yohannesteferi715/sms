@@ -1,63 +1,250 @@
 {% extends "base.html" %}
-{% block title %}My Portal · Riverside High{% endblock %}
-{% block topbar_title %}My Classes{% endblock %}
+{% block title %}Student Portal · Riverside High{% endblock %}
+{% block topbar_title %}Student Portal{% endblock %}
 {% block content %}
-<div class="mb-6 flex flex-wrap items-start justify-between gap-4">
-    <div>
-        <h1 class="text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">Hello, {{ student.first_name }}</h1>
-        <p class="mt-1 text-sm text-slate-500">{{ student.student_id }} · {{ student.get_grade_level_display }}</p>
+
+{# Hero Welcome Banner #}
+<div class="rh-student-hero relative mb-6 overflow-hidden rounded-2xl border border-sky-200/80 px-6 py-6 shadow-xs sm:px-8">
+    <div class="relative z-10 flex flex-wrap items-center justify-between gap-4">
+        <div>
+            <h1 class="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Welcome, {{ student.first_name }}</h1>
+            <p class="mt-1.5 text-sm font-medium text-slate-600">
+                {{ student.get_grade_level_display }}
+                <span class="mx-2 text-slate-400">|</span>
+                {% if active_school_year %}{{ active_school_year }} Academic Year{% else %}ID {{ student.student_id }}{% endif %}
+            </p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+            <a href="{% url 'school:my_schedule' %}" class="rh-btn-secondary">Timetable</a>
+            <a href="{% url 'school:my_transcript' %}" class="rh-btn-primary">Full Transcript</a>
+        </div>
     </div>
-    <div class="flex flex-wrap gap-2">
-        <a href="{% url 'school:my_schedule' %}" class="rh-btn-sky-soft">My Schedule</a>
-        <a href="{% url 'school:my_transcript' %}" class="rh-btn-primary">Full Transcript</a>
-    </div>
+    <svg class="pointer-events-none absolute -bottom-2 right-4 hidden h-28 w-44 text-sky-300/35 sm:block" viewBox="0 0 180 110" fill="currentColor" aria-hidden="true">
+        <rect x="20" y="34" width="136" height="72" rx="6" />
+        <rect x="34" y="18" width="108" height="16" rx="4" />
+        <rect x="36" y="48" width="18" height="22" rx="2" fill="#ffffff" />
+        <rect x="64" y="48" width="18" height="22" rx="2" fill="#ffffff" />
+        <rect x="92" y="48" width="18" height="22" rx="2" fill="#ffffff" />
+        <rect x="120" y="48" width="18" height="22" rx="2" fill="#ffffff" />
+        <rect x="76" y="80" width="24" height="26" rx="3" fill="#ffffff" />
+    </svg>
 </div>
 
-<div class="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-    <div class="rh-stat-card border-t-2 border-t-indigo-500">
-        <p class="text-xs font-medium text-slate-500">Overall Course Average</p>
-        <p class="mt-2 text-3xl font-bold tabular-nums text-indigo-600">{% if overall_avg is not None %}{{ overall_avg|floatformat:1 }}%{% else %}—{% endif %}</p>
-        <p class="mt-2 text-xs text-slate-500">Average across courses</p>
-    </div>
-    <div class="rh-stat-card border-t-2 border-t-blue-500">
-        <p class="text-xs font-medium text-slate-500">Enrolled Classes</p>
-        <p class="mt-2 text-3xl font-bold tabular-nums text-blue-600">{{ enrollments|length }}</p>
-        <p class="mt-2 text-xs text-slate-500">Current sections</p>
-    </div>
-    <div class="rh-stat-card border-t-2 border-t-purple-500">
-        <p class="text-xs font-medium text-slate-500">Published Results</p>
-        <p class="mt-2 text-3xl font-bold tabular-nums text-purple-600">{{ recent_grades|length }}</p>
-        <p class="mt-2 text-xs text-slate-500">Recent graded items</p>
-    </div>
-    <div class="rh-stat-card border-t-2 border-t-emerald-500">
-        <p class="text-xs font-medium text-slate-500">Upcoming Dates</p>
-        <p class="mt-2 text-3xl font-bold tabular-nums text-emerald-600">{{ calendar_events|length }}</p>
-        <p class="mt-2 text-xs text-slate-500">School calendar</p>
-    </div>
-    <div class="rh-stat-card border-t-2 border-t-amber-500">
-        <p class="text-xs font-medium text-slate-500">School Messages</p>
-        <p class="mt-2 text-3xl font-bold tabular-nums text-amber-600">{{ announcements|length }}</p>
-        <p class="mt-2 text-xs text-slate-500">Active notices</p>
-    </div>
+{# 4 Pastel Quick-Action Tiles #}
+<div class="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <a href="{% url 'school:my_transcript' %}" class="rh-pastel-blue block">
+        <span class="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600/10 text-blue-600">
+            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M4 19V5m0 14h16M8 15v-4m4 4V8m4 7v-2m4 2V6"/></svg>
+        </span>
+        <p class="mt-3 text-base font-semibold text-slate-900">My Grades</p>
+        <p class="mt-0.5 text-xs text-slate-600">
+            {% if overall_avg is not None %}Overall average {{ overall_avg|floatformat:1 }}%{% else %}View semester results{% endif %}
+        </p>
+    </a>
+
+    <a href="#my-classes-section" class="rh-pastel-violet block">
+        <span class="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-violet-600/10 text-violet-600">
+            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2"/></svg>
+        </span>
+        <p class="mt-3 text-base font-semibold text-slate-900">Assignments</p>
+        <p class="mt-0.5 text-xs text-slate-600">{{ recent_assignments|length }} recent item{{ recent_assignments|length|pluralize }} across {{ enrollments|length }} class{{ enrollments|length|pluralize:'es' }}</p>
+    </a>
+
+    <a href="#recent-results-section" class="rh-pastel-emerald block">
+        <span class="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-600/10 text-emerald-600">
+            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+        </span>
+        <p class="mt-3 text-base font-semibold text-slate-900">Course Results</p>
+        <p class="mt-0.5 text-xs text-slate-600">{{ recent_grades|length }} published result{{ recent_grades|length|pluralize }}</p>
+    </a>
+
+    <a href="{% url 'school:my_schedule' %}" class="rh-pastel-amber block">
+        <span class="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-amber-600/10 text-amber-700">
+            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2Z"/></svg>
+        </span>
+        <p class="mt-3 text-base font-semibold text-slate-900">Timetable</p>
+        <p class="mt-0.5 text-xs text-slate-600">My class schedule</p>
+    </a>
 </div>
 
-{% if year_reports %}
-<div class="mb-6">
-    {% include "partials/student_semester_report.html" with year_reports=year_reports %}
-</div>
-{% endif %}
-
+{# Middle 2-Column Row: Recent Assignments & Latest Grades #}
 <div class="mb-6 grid gap-6 lg:grid-cols-2">
+    <div class="rh-analytics-panel">
+        <div class="mb-4 flex items-center justify-between gap-2">
+            <h2 class="text-base font-semibold text-slate-900">Recent Assignments</h2>
+            <a href="#my-classes-section" class="text-xs font-semibold text-blue-600 hover:underline">View All</a>
+        </div>
+        <div class="space-y-2.5">
+            {% for item in recent_assignments %}
+            <a href="{% if item.enrollment %}{% url 'school:my_class_detail' item.enrollment.pk %}{% else %}#my-classes-section{% endif %}" class="flex items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50/60 px-3.5 py-2.5 transition hover:border-sky-200 hover:bg-sky-50/40">
+                <div class="flex min-w-0 items-center gap-3">
+                    <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg {% cycle 'bg-indigo-100 text-indigo-600' 'bg-emerald-100 text-emerald-600' 'bg-sky-100 text-sky-600' %}">
+                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5.586a1 1 0 0 1 .707.293l5.414 5.414a1 1 0 0 1 .293.707V19a2 2 0 0 1-2 2Z"/></svg>
+                    </span>
+                    <div class="min-w-0">
+                        <p class="truncate text-sm font-medium text-slate-900">{{ item.assignment.title }}</p>
+                        <p class="truncate text-xs text-slate-500">
+                            {{ item.assignment.section.subject.code }} · {{ item.assignment.assessment_type.name }}
+                            {% if item.assignment.due_date %} · Due {{ item.assignment.due_date|date:"M j, Y" }}{% endif %}
+                        </p>
+                    </div>
+                </div>
+                {% if item.is_graded %}
+                <span class="shrink-0 rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-emerald-700">Graded ({{ item.grade.points }}/{{ item.assignment.max_points }})</span>
+                {% else %}
+                <span class="shrink-0 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800">Pending</span>
+                {% endif %}
+            </a>
+            {% empty %}
+            <p class="py-8 text-center text-sm text-slate-400">No assignments posted yet.</p>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="rh-analytics-panel">
+        <div class="mb-4 flex items-center justify-between gap-2">
+            <h2 class="text-base font-semibold text-slate-900">
+                Latest Grades{% if primary_report.terms %} ({{ primary_report.terms.0.name }}){% endif %}
+            </h2>
+            <a href="{% url 'school:my_transcript' %}" class="text-xs font-semibold text-blue-600 hover:underline">View All</a>
+        </div>
+        <div class="space-y-2.5">
+            {% if primary_report %}
+            {% for row in primary_report.course_rows %}
+            <a href="{% url 'school:my_class_detail' row.enrollment.pk %}" class="flex items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50/60 px-3.5 py-2.5 transition hover:border-indigo-200 hover:bg-indigo-50/30">
+                <div class="flex min-w-0 items-center gap-3">
+                    <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg {% cycle 'bg-blue-100 text-blue-600' 'bg-violet-100 text-violet-600' 'bg-purple-100 text-purple-600' 'bg-emerald-100 text-emerald-600' %}">
+                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+                    </span>
+                    <div class="min-w-0">
+                        <p class="truncate text-sm font-medium text-slate-900">{{ row.enrollment.section.subject.name }}</p>
+                        <p class="truncate text-xs text-slate-500">{{ row.enrollment.section.name }}</p>
+                    </div>
+                </div>
+                <span class="shrink-0 rounded-lg px-2.5 py-1 font-mono text-xs font-bold tabular-nums {% if row.course_pct is not None and row.course_pct >= 75 %}bg-emerald-100 text-emerald-700{% elif row.course_pct is not None %}bg-amber-100 text-amber-800{% else %}bg-slate-100 text-slate-500{% endif %}">
+                    {% if row.course_pct is not None %}{{ row.course_pct|floatformat:1 }}%{% else %}—{% endif %}
+                </span>
+            </a>
+            {% endfor %}
+            {% else %}
+            <p class="py-8 text-center text-sm text-slate-400">No enrolled courses yet.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+{# Full-Width Interactive Semester Grade Table Card #}
+<div class="rh-analytics-panel mb-6">
+    <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+            <h2 class="text-base font-semibold text-slate-900">Semester Grade</h2>
+            <p class="text-xs text-slate-500">Course &amp; semester average across enrolled subjects ({% if active_school_year %}{{ active_school_year }}{% else %}Grades 1–12{% endif %})</p>
+        </div>
+        {% if semester_panels %}
+        <div class="print:hidden">
+            <label for="semester-selector" class="sr-only">Select semester</label>
+            <select id="semester-selector" class="rh-select py-1.5 pr-8 text-sm font-medium">
+                {% for panel in semester_panels %}
+                <option value="{{ panel.key }}">{{ panel.label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        {% endif %}
+    </div>
+
+    {% if primary_report %}
+    <div class="overflow-x-auto rounded-xl border border-slate-100">
+        <table class="min-w-full text-left text-sm" id="portal-semester-table">
+            <thead id="portal-semester-thead" class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                <tr>
+                    <th class="px-4 py-3">No.</th>
+                    <th class="px-4 py-3">Subject</th>
+                    {% for t in primary_report.terms %}
+                    <th class="px-4 py-3 text-right">{{ t.name }}</th>
+                    {% endfor %}
+                    <th class="px-4 py-3 text-right">Course Avg (%)</th>
+                    <th class="px-4 py-3 text-center">Grade</th>
+                </tr>
+            </thead>
+            <tbody id="portal-semester-tbody" class="divide-y divide-slate-100 bg-white">
+                {% for row in primary_report.course_rows %}
+                <tr class="hover:bg-slate-50/80">
+                    <td class="px-4 py-3 font-medium text-slate-500">{{ forloop.counter }}.</td>
+                    <td class="px-4 py-3 font-medium text-slate-900">
+                        <a href="{% url 'school:my_class_detail' row.enrollment.pk %}" class="hover:text-blue-600">{{ row.enrollment.section.subject.name }}</a>
+                        <span class="ml-1 text-xs font-normal text-slate-400">({{ row.enrollment.section.subject.code }})</span>
+                    </td>
+                    {% for val in row.term_cells %}
+                    <td class="px-4 py-3 text-right font-mono tabular-nums text-slate-700">
+                        {% if val is not None %}{{ val|floatformat:1 }}%{% else %}<span class="text-slate-400">—</span>{% endif %}
+                    </td>
+                    {% endfor %}
+                    <td class="px-4 py-3 text-right font-mono font-bold tabular-nums text-emerald-700">
+                        {% if row.course_pct is not None %}{{ row.course_pct|floatformat:1 }}%{% else %}<span class="font-normal text-slate-400">—</span>{% endif %}
+                    </td>
+                    <td class="px-4 py-3 text-center">
+                        <span class="inline-flex min-w-[2.25rem] justify-center rounded-md px-2 py-0.5 text-xs font-bold {% if row.course_pct is not None and row.course_pct >= 80 %}bg-emerald-100 text-emerald-800{% elif row.course_pct is not None and row.course_pct >= 60 %}bg-sky-100 text-sky-800{% elif row.course_pct is not None %}bg-rose-100 text-rose-800{% else %}bg-slate-100 text-slate-500{% endif %}">
+                            {{ row.letter }}
+                        </span>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+            <tfoot id="portal-semester-tfoot" class="border-t border-slate-200 bg-slate-50/80 font-semibold">
+                <tr>
+                    <td class="px-4 py-3 text-slate-700" colspan="2">Average of Courses</td>
+                    {% for avg in primary_report.term_averages %}
+                    <td class="px-4 py-3 text-right font-mono tabular-nums text-slate-800">
+                        {% if avg is not None %}{{ avg|floatformat:1 }}%{% else %}<span class="font-normal text-slate-400">—</span>{% endif %}
+                    </td>
+                    {% endfor %}
+                    <td class="px-4 py-3 text-right font-mono tabular-nums text-indigo-700">
+                        {% if primary_report.year_overall is not None %}{{ primary_report.year_overall|floatformat:1 }}%{% else %}<span class="font-normal text-slate-400">—</span>{% endif %}
+                    </td>
+                    <td class="px-4 py-3"></td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+    {% else %}
+    <p class="py-8 text-center text-sm text-slate-400">No semester grade records yet.</p>
+    {% endif %}
+</div>
+
+{# Academic Progress Bar Card #}
+<div class="rh-analytics-panel mb-6">
+    <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+            <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+                <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18 9 11.25l4.306 4.306a11.95 11.95 0 0 1 5.814-5.518l2.74-1.22m0 0-5.94-2.281m5.94 2.28-2.28 5.941"/></svg>
+            </span>
+            <div>
+                <h2 class="text-base font-semibold text-slate-900">Academic Progress</h2>
+                <p id="progress-scope-label" class="text-xs text-slate-500">Your overall performance (Average of Courses)</p>
+            </div>
+        </div>
+        <div class="text-right">
+            <p id="progress-pct-text" class="text-2xl font-bold tabular-nums text-emerald-600">{% if overall_avg is not None %}{{ overall_avg|floatformat:1 }}%{% else %}—{% endif %}</p>
+            <p class="text-[11px] font-medium text-slate-500">Overall Average</p>
+        </div>
+    </div>
+    <div class="h-3.5 w-full overflow-hidden rounded-full bg-slate-100">
+        <div id="progress-bar-fill" class="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 transition-all duration-300" style="width: {{ overall_avg|default:0 }}%"></div>
+    </div>
+</div>
+
+{# Lower Sections: Enrolled Classes + Calendar Dates + Messages #}
+<div id="my-classes-section" class="mb-6 grid gap-6 lg:grid-cols-2">
     <div class="rh-analytics-panel">
         <div class="mb-4 flex items-center justify-between">
             <h2 class="text-base font-semibold text-slate-900">My Classes</h2>
-            <a href="{% url 'school:my_schedule' %}" class="text-xs font-semibold text-indigo-600 hover:underline">Schedule →</a>
+            <a href="{% url 'school:my_schedule' %}" class="text-xs font-semibold text-blue-600 hover:underline">Timetable →</a>
         </div>
         <ul class="divide-y divide-slate-100">
             {% for e in enrollments %}
             <li class="flex items-center justify-between gap-3 py-3">
                 <div class="min-w-0">
-                    <a href="{% url 'school:my_class_detail' e.pk %}" class="block truncate font-medium text-slate-900 hover:text-indigo-600">{{ e.section.name }}</a>
+                    <a href="{% url 'school:my_class_detail' e.pk %}" class="block truncate font-medium text-slate-900 hover:text-blue-600">{{ e.section.name }}</a>
                     <p class="text-xs text-slate-500">{{ e.section.subject.code }} · {{ e.section.teacher }}{% if e.section.room %} · Room {{ e.section.room }}{% endif %}</p>
                 </div>
                 <a href="{% url 'school:my_class_detail' e.pk %}" class="rh-btn-violet-soft shrink-0 px-2.5 py-1 text-xs">Open</a>
@@ -68,7 +255,7 @@
         </ul>
     </div>
 
-    <div class="space-y-6">
+    <div id="school-messages-section" class="space-y-6">
         {% if calendar_events %}
         <div class="rh-analytics-panel">
             <h2 class="mb-3 text-base font-semibold text-slate-900">School Dates</h2>
@@ -88,7 +275,7 @@
             <ul class="divide-y divide-slate-100">
                 {% for a in announcements %}
                 <li class="py-2.5">
-                    <a href="{{ a.get_absolute_url }}" class="font-medium text-slate-900 hover:text-indigo-600">{{ a.title }}</a>
+                    <a href="{{ a.get_absolute_url }}" class="font-medium text-slate-900 hover:text-blue-600">{{ a.title }}</a>
                     <p class="text-xs text-slate-500">{{ a.created_at|date:"M j, Y" }}</p>
                 </li>
                 {% empty %}
@@ -100,7 +287,7 @@
 </div>
 
 {% if recent_grades %}
-<div class="rh-table-shell">
+<div id="recent-results-section" class="rh-table-shell">
     <div class="border-b border-slate-100 bg-white px-5 py-4">
         <h2 class="text-base font-semibold text-slate-900">Recent Published Results</h2>
         <p class="mt-0.5 text-xs text-slate-500">Accept or reject each mark; your teacher is notified if you reject or send a note.</p>
@@ -133,4 +320,87 @@
     </div>
 </div>
 {% endif %}
+
+{% if semester_panel_map %}
+{{ semester_panel_map|json_script:"portal-semester-data" }}
+{% endif %}
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+(function () {
+    const selector = document.getElementById('semester-selector');
+    const dataEl = document.getElementById('portal-semester-data');
+    if (!selector || !dataEl) return;
+
+    const panelMap = JSON.parse(dataEl.textContent);
+    const thead = document.getElementById('portal-semester-thead');
+    const tbody = document.getElementById('portal-semester-tbody');
+    const tfoot = document.getElementById('portal-semester-tfoot');
+    const progLabel = document.getElementById('progress-scope-label');
+    const progPct = document.getElementById('progress-pct-text');
+    const progFill = document.getElementById('progress-bar-fill');
+    const defaultHeadHTML = thead ? thead.innerHTML : '';
+    const defaultBodyHTML = tbody ? tbody.innerHTML : '';
+    const defaultFootHTML = tfoot ? tfoot.innerHTML : '';
+
+    function esc(s) {
+        return String(s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+    function badgeClass(val) {
+        if (val === null || val === undefined) return 'bg-slate-100 text-slate-500';
+        if (val >= 80) return 'bg-emerald-100 text-emerald-800';
+        if (val >= 60) return 'bg-sky-100 text-sky-800';
+        return 'bg-rose-100 text-rose-800';
+    }
+
+    selector.addEventListener('change', () => {
+        const key = selector.value;
+        const panel = panelMap[key];
+        if (!panel) return;
+
+        if (key === 'all') {
+            thead.innerHTML = defaultHeadHTML;
+            tbody.innerHTML = defaultBodyHTML;
+            tfoot.innerHTML = defaultFootHTML;
+        } else {
+            thead.innerHTML =
+                '<tr>' +
+                '<th class="px-4 py-3">No.</th>' +
+                '<th class="px-4 py-3">Subject</th>' +
+                '<th class="px-4 py-3 text-right">Graded Items</th>' +
+                '<th class="px-4 py-3 text-right">Total (%)</th>' +
+                '<th class="px-4 py-3 text-center">Grade</th>' +
+                '</tr>';
+            tbody.innerHTML = panel.rows.map((r) => `
+                <tr class="hover:bg-slate-50/80">
+                    <td class="px-4 py-3 font-medium text-slate-500">${r.no}.</td>
+                    <td class="px-4 py-3 font-medium text-slate-900">
+                        <a href="${esc(r.url)}" class="hover:text-blue-600">${esc(r.subject_name)}</a>
+                        <span class="ml-1 text-xs font-normal text-slate-400">(${esc(r.subject_code)})</span>
+                    </td>
+                    <td class="px-4 py-3 text-right font-mono text-slate-600">${r.graded_items}</td>
+                    <td class="px-4 py-3 text-right font-mono font-bold tabular-nums text-emerald-700">${r.total !== null ? r.total.toFixed(1) + '%' : '<span class="font-normal text-slate-400">—</span>'}</td>
+                    <td class="px-4 py-3 text-center">
+                        <span class="inline-flex min-w-[2.25rem] justify-center rounded-md px-2 py-0.5 text-xs font-bold ${badgeClass(r.total)}">${esc(r.grade)}</span>
+                    </td>
+                </tr>
+            `).join('');
+            const avgText = panel.avg !== null ? panel.avg.toFixed(1) + '%' : '—';
+            tfoot.innerHTML = `
+                <tr>
+                    <td class="px-4 py-3 text-slate-700" colspan="3">Average of Courses (${esc(panel.short_label)})</td>
+                    <td class="px-4 py-3 text-right font-mono tabular-nums text-indigo-700">${avgText}</td>
+                    <td class="px-4 py-3"></td>
+                </tr>
+            `;
+        }
+
+        const avgVal = panel.avg;
+        progLabel.textContent = `Your overall performance (${panel.short_label})`;
+        progPct.textContent = avgVal !== null ? avgVal.toFixed(1) + '%' : '—';
+        progFill.style.width = `${avgVal !== null ? Math.min(100, Math.max(0, avgVal)) : 0}%`;
+    });
+})();
+</script>
 {% endblock %}

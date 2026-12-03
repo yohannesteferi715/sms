@@ -41,6 +41,38 @@
     @apply flex items-center gap-3 rounded-lg bg-gradient-to-r from-sky-50 via-blue-50/80 to-indigo-50/70 px-3 py-2 text-sm font-semibold text-indigo-700 ring-1 ring-sky-200/80 shadow-xs;
   }
 
+  .rh-student-sidebar {
+    background: linear-gradient(180deg, #0f2554 0%, #0a1b3f 100%);
+  }
+
+  .rh-student-sidebar-link {
+    @apply flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-slate-200 transition hover:bg-white/10 hover:text-white;
+  }
+
+  .rh-student-sidebar-link-active {
+    @apply flex items-center gap-3 rounded-xl bg-blue-600 px-3.5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-blue-950/40;
+  }
+
+  .rh-student-hero {
+    background: linear-gradient(115deg, #eef6ff 0%, #e0eeff 48%, #dbeafe 100%);
+  }
+
+  .rh-pastel-blue {
+    @apply rounded-2xl border border-sky-200/80 bg-gradient-to-br from-sky-50 to-blue-100/70 p-4 shadow-xs transition hover:-translate-y-0.5 hover:shadow-sm;
+  }
+
+  .rh-pastel-violet {
+    @apply rounded-2xl border border-violet-200/80 bg-gradient-to-br from-violet-50 to-purple-100/70 p-4 shadow-xs transition hover:-translate-y-0.5 hover:shadow-sm;
+  }
+
+  .rh-pastel-emerald {
+    @apply rounded-2xl border border-emerald-200/80 bg-gradient-to-br from-emerald-50 to-teal-100/60 p-4 shadow-xs transition hover:-translate-y-0.5 hover:shadow-sm;
+  }
+
+  .rh-pastel-amber {
+    @apply rounded-2xl border border-amber-200/80 bg-gradient-to-br from-amber-50 to-orange-100/70 p-4 shadow-xs transition hover:-translate-y-0.5 hover:shadow-sm;
+  }
+
   .rh-nav-link {
     @apply rounded-lg px-2.5 py-2 font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 lg:px-3;
   }

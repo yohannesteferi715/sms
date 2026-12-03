@@ -7,16 +7,92 @@ from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
-from ..academic import student_semester_report
+from ..academic import letter_grade, student_semester_report
 from ..models import (
     AcademicTerm,
     Announcement,
+    Assignment,
     AttendanceRecord,
     Enrollment,
     Grade,
     GradeFeedbackNotification,
 )
 from .access import calendar_events_for_user, require_portal_student, resolve_academic_term
+
+
+def _build_portal_semester_panels(student, enrollments, year_reports):
+    """Build SSR + JSON-friendly semester breakdown datasets for the student portal."""
+    if not year_reports:
+        return None, [], {}
+    primary = year_reports[0]
+    terms = primary['terms']
+    courses = primary['course_rows']
+    grade_counts_by_term = {}
+    for g in (
+        Grade.objects.filter(
+            enrollment__in=enrollments,
+            points__isnull=False,
+            assignment__grades_published=True,
+        )
+        .select_related('assignment')
+    ):
+        key = (g.enrollment_id, g.assignment.term_id)
+        grade_counts_by_term[key] = grade_counts_by_term.get(key, 0) + 1
+
+    panels = []
+    # 1. Full Year / All Semesters combined (average across courses)
+    panels.append(
+        {
+            'key': 'all',
+            'label': f'All Semesters ({primary["school_year"]})',
+            'short_label': 'Full Year',
+            'avg': primary['year_overall'],
+            'rows': [
+                {
+                    'no': idx + 1,
+                    'subject_name': r['enrollment'].section.subject.name,
+                    'subject_code': r['enrollment'].section.subject.code,
+                    'section_name': r['enrollment'].section.name,
+                    'url': f'/my/class/{r["enrollment"].pk}/',
+                    'col1': round(r['term_cells'][0], 1) if len(r['term_cells']) > 0 and r['term_cells'][0] is not None else None,
+                    'col2': round(r['term_cells'][1], 1) if len(r['term_cells']) > 1 and r['term_cells'][1] is not None else None,
+                    'total': round(r['course_pct'], 1) if r['course_pct'] is not None else None,
+                    'grade': r['letter'],
+                }
+                for idx, r in enumerate(courses)
+            ],
+        }
+    )
+    # 2. Individual semester panels (1st Semester, 2nd Semester, etc.)
+    for t_idx, term_obj in enumerate(terms):
+        t_rows = []
+        for idx, r in enumerate(courses):
+            val = r['term_cells'][t_idx] if t_idx < len(r['term_cells']) else None
+            en_id = r['enrollment'].pk
+            t_rows.append(
+                {
+                    'no': idx + 1,
+                    'subject_name': r['enrollment'].section.subject.name,
+                    'subject_code': r['enrollment'].section.subject.code,
+                    'section_name': r['enrollment'].section.name,
+                    'url': f'/my/class/{en_id}/',
+                    'graded_items': grade_counts_by_term.get((en_id, term_obj.pk), 0),
+                    'total': round(val, 1) if val is not None else None,
+                    'grade': letter_grade(val),
+                }
+            )
+        t_avg = primary['term_averages'][t_idx] if t_idx < len(primary['term_averages']) else None
+        panels.append(
+            {
+                'key': str(term_obj.pk),
+                'label': term_obj.name,
+                'short_label': term_obj.name,
+                'avg': t_avg,
+                'rows': t_rows,
+            }
+        )
+    panel_map = {p['key']: p for p in panels}
+    return primary, panels, panel_map
 
 
 @login_required
@@ -33,10 +109,11 @@ def my_dashboard(request):
         .filter(Q(expires_at__isnull=True) | Q(expires_at__gt=now))
         .select_related('author')[:10]
     )
-    enrollments = student.enrollments.select_related(
-        'section', 'section__subject', 'section__teacher__user'
+    enrollments = list(
+        student.enrollments.select_related('section', 'section__subject', 'section__teacher__user')
     )
-    recent_grades = (
+    en_by_section = {e.section_id: e for e in enrollments}
+    recent_grades = list(
         Grade.objects.filter(
             enrollment__student=student,
             points__isnull=False,
@@ -45,7 +122,37 @@ def my_dashboard(request):
         .select_related('assignment', 'enrollment__section', 'enrollment__section__subject')
         .order_by('-updated_at')[:15]
     )
+    asg_list = list(
+        Assignment.objects.filter(section_id__in=en_by_section.keys())
+        .select_related('section', 'section__subject', 'assessment_type', 'term')
+        .order_by('-due_date', '-created_at')[:6]
+    )
+    grade_by_asg = {
+        g.assignment_id: g
+        for g in Grade.objects.filter(
+            enrollment__in=enrollments,
+            assignment_id__in=[a.pk for a in asg_list],
+        )
+    }
+    recent_assignments = []
+    for a in asg_list:
+        en = en_by_section.get(a.section_id)
+        g = grade_by_asg.get(a.pk)
+        is_graded = bool(g and g.points is not None and a.grades_published)
+        recent_assignments.append(
+            {
+                'assignment': a,
+                'enrollment': en,
+                'grade': g if is_graded else None,
+                'is_graded': is_graded,
+            }
+        )
+
     _summaries, overall_avg, year_reports = student_semester_report(student, student_view=True)
+    primary_report, semester_panels, semester_panel_map = _build_portal_semester_panels(
+        student, enrollments, year_reports
+    )
+    active_school_year = primary_report['school_year'] if primary_report else ''
     return render(
         request,
         'school/my_dashboard.html',
@@ -54,8 +161,13 @@ def my_dashboard(request):
             'announcements': announcements,
             'enrollments': enrollments,
             'recent_grades': recent_grades,
+            'recent_assignments': recent_assignments,
             'overall_avg': overall_avg,
             'year_reports': year_reports,
+            'primary_report': primary_report,
+            'semester_panels': semester_panels,
+            'semester_panel_map': semester_panel_map,
+            'active_school_year': active_school_year,
             'calendar_events': calendar_events_for_user(request.user).order_by('event_date', 'title')[:12],
         },
     )
