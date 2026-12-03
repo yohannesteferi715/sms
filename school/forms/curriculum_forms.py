@@ -44,7 +44,7 @@ class ClassSectionForm(forms.ModelForm):
             if hasattr(field.widget, 'attrs'):
                 field.widget.attrs.setdefault(
                     'class',
-                    'w-full rounded-lg border border-slate-300 px-3 py-2 shadow-sm focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 bg-white'
+                    'w-full rounded-lg border border-slate-200 px-3.5 py-2 shadow-xs focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 bg-white'
                     if name in ('subject', 'teacher')
                     else input_class(),
                 )
@@ -60,7 +60,7 @@ class EnrollmentForm(forms.ModelForm):
         self.section = section
         self.fields['student'].widget.attrs.setdefault(
             'class',
-            'w-full rounded-lg border border-slate-300 px-3 py-2 shadow-sm focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 bg-white',
+            'w-full rounded-lg border border-slate-200 px-3.5 py-2 shadow-xs focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 bg-white',
         )
         if section:
             enrolled = section.enrollments.values_list('student_id', flat=True)
@@ -127,7 +127,7 @@ class AssignmentForm(forms.ModelForm):
             if isinstance(field.widget, forms.CheckboxInput):
                 field.widget.attrs.setdefault(
                     'class',
-                    'h-4 w-4 rounded border-slate-300 text-teal-600',
+                    'h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500',
                 )
                 continue
             if isinstance(field.widget, forms.ClearableFileInput):
@@ -136,8 +136,8 @@ class AssignmentForm(forms.ModelForm):
             field.widget.attrs.setdefault('class', input_class())
             if isinstance(field.widget, forms.Select):
                 field.widget.attrs['class'] = (
-                    'w-full rounded-lg border border-slate-300 px-3 py-2 shadow-sm '
-                    'focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 bg-white'
+                    'w-full rounded-lg border border-slate-200 px-3.5 py-2 shadow-xs '
+                    'focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 bg-white'
                 )
 
     def clean(self):

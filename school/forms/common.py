@@ -13,10 +13,10 @@ def input_class():
 PW_BASE = 'rh-input'
 
 SELECT_CLASS = (
-    'w-full rounded-lg border border-slate-300 px-3 py-2 shadow-sm '
-    'focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 bg-white'
+    'w-full rounded-lg border border-slate-200 px-3.5 py-2 shadow-xs '
+    'focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 bg-white'
 )
-CHECKBOX_CLASS = 'h-4 w-4 rounded border-slate-300 text-teal-600'
+CHECKBOX_CLASS = 'h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500'
 
 
 def apply_widget_styles(form, *, textarea_min_h='min-h-[100px]', skip_fields=()):

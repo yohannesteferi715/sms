@@ -66,8 +66,8 @@ class StudentGroupForm(forms.ModelForm):
             'students': forms.SelectMultiple(
                 attrs={
                     'class': (
-                        'w-full min-h-[200px] rounded-lg border border-slate-300 px-3 py-2 shadow-sm '
-                        'focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 bg-white'
+                        'w-full min-h-[200px] rounded-lg border border-slate-200 px-3.5 py-2 shadow-xs '
+                        'focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 bg-white'
                     ),
                     'size': '12',
                 }
