@@ -11,7 +11,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
 from django.views.generic import CreateView, DeleteView, DetailView, ListView, UpdateView
 
-from ..academic import student_transcript
+from ..academic import student_semester_report
 from ..forms import StudentAdminCreateForm, StudentForm, StudentPortalAccountForm
 from ..models import AcademicTerm, Student, User
 from .access import ensure_staff_not_student, resolve_academic_term
@@ -107,6 +107,9 @@ class StudentDetailView(AdminMixin, DetailView):
         ctx['enrollments'] = (
             self.object.enrollments.select_related('section', 'section__subject', 'section__teacher__user')
         )
+        _summaries, overall_avg, year_reports = student_semester_report(self.object, student_view=False)
+        ctx['overall_avg'] = overall_avg
+        ctx['year_reports'] = year_reports
         ctx['discipline_records'] = self.object.discipline_records.select_related(
             'related_section', 'recorded_by'
         )[:12]
@@ -126,9 +129,12 @@ class StudentTranscriptView(AdminMixin, DetailView):
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         term = resolve_academic_term(self.request.GET.get('term'))
-        summaries, overall = student_transcript(self.object, term=term, student_view=False)
+        summaries, overall, year_reports = student_semester_report(
+            self.object, term=term, student_view=False
+        )
         ctx['course_summaries'] = summaries
         ctx['overall_avg'] = overall
+        ctx['year_reports'] = year_reports
         ctx['term_filter'] = term
         ctx['all_terms'] = AcademicTerm.objects.all().order_by('-school_year', 'sort_order', '-starts_on')
         ctx['student_transcript_portal'] = False

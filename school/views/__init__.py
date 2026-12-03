@@ -11,6 +11,7 @@ from .academic_admin import (
     AcademicTermDeleteView,
     AcademicTermListView,
     AcademicTermUpdateView,
+    term_setup_semesters,
     AssessmentTypeCreateView,
     AssessmentTypeDeleteView,
     AssessmentTypeListView,
@@ -184,4 +185,5 @@ __all__ = [
     'student_portal_setup',
     'teacher_create',
     'teacher_edit',
+    'term_setup_semesters',
 ]

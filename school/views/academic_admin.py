@@ -1,7 +1,13 @@
 """Academic terms and student groups (administrators)."""
 
+import re
+from datetime import date
+
 from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.db import transaction
 from django.db.models import Count, ProtectedError
+from django.http import Http404
 from django.shortcuts import redirect
 from django.urls import reverse_lazy
 from django.views.generic import CreateView, DeleteView, DetailView, ListView, UpdateView
@@ -46,6 +52,59 @@ class AcademicTermDeleteView(AdminMixin, DeleteView):
     model = AcademicTerm
     template_name = 'school/term_confirm_delete.html'
     success_url = reverse_lazy('school:term_list')
+
+
+def _default_semester_dates(school_year):
+    """Return sensible (sem1_start, sem1_end, sem2_start, sem2_end) defaults."""
+    m = re.search(r'\b(19\d{2}|20\d{2}|21\d{2})\b', school_year)
+    yr = int(m.group(1)) if m else date.today().year
+    return (
+        date(yr, 9, 11),
+        date(yr + 1, 1, 31),
+        date(yr + 1, 2, 1),
+        date(yr + 1, 6, 30),
+    )
+
+
+@login_required
+def term_setup_semesters(request):
+    """Create standard 1st Semester and 2nd Semester records for a school year."""
+    if not request.user.is_school_admin:
+        raise Http404()
+    if request.method != 'POST':
+        return redirect('school:term_list')
+    school_year = (request.POST.get('school_year') or '').strip()[:32]
+    if not school_year:
+        messages.error(request, 'Enter a school year (e.g. 2025–2026).')
+        return redirect('school:term_list')
+
+    s1_start, s1_end, s2_start, s2_end = _default_semester_dates(school_year)
+    has_current = AcademicTerm.objects.filter(school_year=school_year, is_current=True).exists()
+    created_names = []
+    for name, starts_on, ends_on, sort_order, is_cur in (
+        ('1st Semester', s1_start, s1_end, 1, not has_current),
+        ('2nd Semester', s2_start, s2_end, 2, False),
+    ):
+        _, created = AcademicTerm.objects.get_or_create(
+            school_year=school_year,
+            name=name,
+            defaults={
+                'starts_on': starts_on,
+                'ends_on': ends_on,
+                'sort_order': sort_order,
+                'is_current': is_cur,
+            },
+        )
+        if created:
+            created_names.append(name)
+    if created_names:
+        messages.success(
+            request,
+            f'Created {", ".join(created_names)} for {school_year}.',
+        )
+    else:
+        messages.info(request, f'1st Semester and 2nd Semester already exist for {school_year}.')
+    return redirect('school:term_list')
 
 
 class AssessmentTypeListView(AdminMixin, ListView):

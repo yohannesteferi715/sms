@@ -13,7 +13,12 @@
     </div>
 </div>
 
-<div class="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+<div class="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+    <div class="rh-stat-card border-t-2 border-t-indigo-500">
+        <p class="text-xs font-medium text-slate-500">Overall Course Average</p>
+        <p class="mt-2 text-3xl font-bold tabular-nums text-indigo-600">{% if overall_avg is not None %}{{ overall_avg|floatformat:1 }}%{% else %}—{% endif %}</p>
+        <p class="mt-2 text-xs text-slate-500">Average across courses</p>
+    </div>
     <div class="rh-stat-card border-t-2 border-t-blue-500">
         <p class="text-xs font-medium text-slate-500">Enrolled Classes</p>
         <p class="mt-2 text-3xl font-bold tabular-nums text-blue-600">{{ enrollments|length }}</p>
@@ -35,6 +40,12 @@
         <p class="mt-2 text-xs text-slate-500">Active notices</p>
     </div>
 </div>
+
+{% if year_reports %}
+<div class="mb-6">
+    {% include "partials/student_semester_report.html" with year_reports=year_reports %}
+</div>
+{% endif %}
 
 <div class="mb-6 grid gap-6 lg:grid-cols-2">
     <div class="rh-analytics-panel">

@@ -1,3 +1,4 @@
+from datetime import date
 from decimal import Decimal
 from io import BytesIO
 
@@ -7,8 +8,9 @@ from django.test import TestCase
 from django.urls import reverse
 from openpyxl import Workbook
 
-from school.academic import enrollment_course_summary
+from school.academic import enrollment_course_summary, student_semester_report
 from school.models import (
+    AcademicTerm,
     AssessmentType,
     Assignment,
     ClassSection,
@@ -252,3 +254,100 @@ class GradeAndPortalRegressionTests(TestCase):
             GradeFeedbackNotification.objects.filter(grade=grade, is_rejection=True, read=False).count(),
             0,
         )
+
+    def test_two_semester_course_averaging_and_portal_report(self):
+        sem1 = AcademicTerm.objects.create(
+            name='1st Semester',
+            school_year='2025–2026',
+            starts_on=date(2025, 9, 11),
+            ends_on=date(2026, 1, 31),
+            sort_order=1,
+            is_current=True,
+        )
+        sem2 = AcademicTerm.objects.create(
+            name='2nd Semester',
+            school_year='2025–2026',
+            starts_on=date(2026, 2, 1),
+            ends_on=date(2026, 6, 30),
+            sort_order=2,
+            is_current=False,
+        )
+        subj2 = Subject.objects.create(code='ENG102', name='English 2')
+        sec2 = ClassSection.objects.create(
+            subject=subj2,
+            teacher=self.teacher,
+            name='English Section',
+            school_year='2025–2026',
+        )
+        en2 = Enrollment.objects.create(student=self.student, section=sec2)
+
+        # Course 1 (self.section): Sem 1 = 40/50 (80%), Sem 2 = 90/100 (90%) -> Course avg = 85.0%
+        c1_s1 = Assignment.objects.create(
+            section=self.section,
+            assessment_type=self.atype,
+            term=sem1,
+            title='Course1 Sem1',
+            max_points=Decimal('50'),
+            grades_published=True,
+        )
+        c1_s2 = Assignment.objects.create(
+            section=self.section,
+            assessment_type=self.atype,
+            term=sem2,
+            title='Course1 Sem2',
+            max_points=Decimal('100'),
+            grades_published=True,
+        )
+        Grade.objects.create(enrollment=self.enrollment, assignment=c1_s1, points=Decimal('40'))
+        Grade.objects.create(enrollment=self.enrollment, assignment=c1_s2, points=Decimal('90'))
+
+        # Course 2 (sec2): Sem 1 = 70/100 (70%), Sem 2 = 80/100 (80%) -> Course avg = 75.0%
+        c2_s1 = Assignment.objects.create(
+            section=sec2,
+            assessment_type=self.atype,
+            term=sem1,
+            title='Course2 Sem1',
+            max_points=Decimal('100'),
+            grades_published=True,
+        )
+        c2_s2 = Assignment.objects.create(
+            section=sec2,
+            assessment_type=self.atype,
+            term=sem2,
+            title='Course2 Sem2',
+            max_points=Decimal('100'),
+            grades_published=False,
+        )
+        Grade.objects.create(enrollment=en2, assignment=c2_s1, points=Decimal('70'))
+        Grade.objects.create(enrollment=en2, assignment=c2_s2, points=Decimal('80'))
+
+        # Staff view sees all graded semesters:
+        # C1 = 85.0%, C2 = 75.0% -> overall = 80.0%; Sem1 = 75.0%, Sem2 = 85.0%
+        _summaries, overall_staff, reports_staff = student_semester_report(
+            self.student, student_view=False
+        )
+        self.assertAlmostEqual(overall_staff, 80.0)
+        self.assertEqual(len(reports_staff), 1)
+        self.assertAlmostEqual(reports_staff[0]['term_averages'][0], 75.0)
+        self.assertAlmostEqual(reports_staff[0]['term_averages'][1], 85.0)
+        self.assertAlmostEqual(reports_staff[0]['year_overall'], 80.0)
+
+        # Student portal hides unpublished c2_s2: C2 uses Sem1 (70.0%), C1 = 85.0% -> overall = 77.5%
+        _summaries_st, overall_st, reports_st = student_semester_report(
+            self.student, student_view=True
+        )
+        self.assertAlmostEqual(overall_st, 77.5)
+        self.assertAlmostEqual(reports_st[0]['term_averages'][0], 75.0)
+        self.assertAlmostEqual(reports_st[0]['term_averages'][1], 90.0)
+
+        self.client.force_login(self.student_user)
+        dash = self.client.get(reverse('school:my_dashboard'))
+        self.assertEqual(dash.status_code, 200)
+        self.assertContains(dash, '77.5%')
+        self.assertContains(dash, '1st Semester')
+        self.assertContains(dash, '2nd Semester')
+
+        tr = self.client.get(reverse('school:my_transcript'))
+        self.assertEqual(tr.status_code, 200)
+        self.assertContains(tr, 'Average of Courses')
+        self.assertContains(tr, '77.5%')

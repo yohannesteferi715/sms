@@ -380,3 +380,62 @@ class DomainValidationAndAttendanceTests(TestCase):
         )
         self.assertEqual((good, total), (0, 0))
         self.assertEqual(students_with_frequent_absences(min_absences=4), [])
+
+    def test_grades_1_to_12_and_setup_two_semesters(self):
+        from analytics.services import grade_gender_breakdown
+
+        levels = [lvl for lvl, _lbl in Student.GradeLevel.choices]
+        self.assertEqual(levels, list(range(1, 13)))
+
+        rows, _totals = grade_gender_breakdown()
+        self.assertEqual(len(rows), 12)
+        self.assertEqual(rows[0]['label'], 'Grade 1')
+        self.assertEqual(rows[-1]['label'], 'Grade 12')
+
+        self.client.force_login(self.teacher_user)
+        t_resp = self.client.post(
+            reverse('school:term_setup_semesters'),
+            {'school_year': '2026–2027'},
+        )
+        self.assertEqual(t_resp.status_code, 404)
+
+        self.client.force_login(self.admin)
+        a_resp = self.client.post(
+            reverse('school:term_setup_semesters'),
+            {'school_year': '2026–2027'},
+        )
+        self.assertRedirects(a_resp, reverse('school:term_list'))
+        terms = list(
+            AcademicTerm.objects.filter(school_year='2026–2027').order_by('sort_order')
+        )
+        self.assertEqual([t.name for t in terms], ['1st Semester', '2nd Semester'])
+        self.assertTrue(terms[0].is_current)
+        self.assertFalse(terms[1].is_current)
+
+        # Idempotent second call does not duplicate or error
+        self.client.post(reverse('school:term_setup_semesters'), {'school_year': '2026–2027'})
+        self.assertEqual(AcademicTerm.objects.filter(school_year='2026–2027').count(), 2)
+
+        # Grade 1 student creation succeeds
+        resp = self.client.post(
+            reverse('school:student_add'),
+            {
+                'student_id': 'G1-001',
+                'first_name': 'Abebe',
+                'last_name': 'Kebede',
+                'email': '',
+                'gender': 'M',
+                'date_of_birth': '',
+                'grade_level': '1',
+                'enrollment_date': '',
+                'guardian_name': '',
+                'guardian_phone': '',
+                'address': '',
+                'notes': '',
+                'portal_username': 'abebe_g1',
+                'password1': 'GradeOnePass!99',
+                'password2': 'GradeOnePass!99',
+            },
+        )
+        self.assertEqual(resp.status_code, 302)
+        self.assertEqual(Student.objects.get(student_id='G1-001').grade_level, Student.GradeLevel.FIRST)

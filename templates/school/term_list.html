@@ -4,9 +4,16 @@
 <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
     <div>
         <h1 class="text-3xl font-bold text-slate-900">Academic terms</h1>
-        <p class="text-slate-600">Grading periods by school year</p>
+        <p class="text-slate-600">Two semesters per school year (1st Semester &amp; 2nd Semester for Grades 1–12)</p>
     </div>
-    <a href="{% url 'school:term_add' %}" class="rh-btn-primary">Add term</a>
+    <div class="flex flex-wrap items-center gap-2">
+        <form method="post" action="{% url 'school:term_setup_semesters' %}" class="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-1.5 shadow-xs">
+            {% csrf_token %}
+            <input type="text" name="school_year" value="2025–2026" placeholder="e.g. 2025–2026" required class="rh-input w-36 py-1.5 text-sm">
+            <button type="submit" class="rh-btn-emerald-soft py-1.5 text-xs">Setup 1st &amp; 2nd Semester</button>
+        </form>
+        <a href="{% url 'school:term_add' %}" class="rh-btn-primary">Add term</a>
+    </div>
 </div>
 
 <div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
@@ -33,7 +40,7 @@
                 </td>
             </tr>
             {% empty %}
-            <tr><td colspan="5" class="px-4 py-8 text-center text-slate-500">No terms yet. Create Fall / Spring for each school year.</td></tr>
+            <tr><td colspan="5" class="px-4 py-8 text-center text-slate-500">No semesters yet. Use “Setup 1st &amp; 2nd Semester” above for any school year.</td></tr>
             {% endfor %}
         </tbody>
     </table>

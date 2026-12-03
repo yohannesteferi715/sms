@@ -7,7 +7,7 @@ from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
-from ..academic import student_transcript
+from ..academic import student_semester_report
 from ..models import (
     AcademicTerm,
     Announcement,
@@ -45,6 +45,7 @@ def my_dashboard(request):
         .select_related('assignment', 'enrollment__section', 'enrollment__section__subject')
         .order_by('-updated_at')[:15]
     )
+    _summaries, overall_avg, year_reports = student_semester_report(student, student_view=True)
     return render(
         request,
         'school/my_dashboard.html',
@@ -53,6 +54,8 @@ def my_dashboard(request):
             'announcements': announcements,
             'enrollments': enrollments,
             'recent_grades': recent_grades,
+            'overall_avg': overall_avg,
+            'year_reports': year_reports,
             'calendar_events': calendar_events_for_user(request.user).order_by('event_date', 'title')[:12],
         },
     )
@@ -64,7 +67,7 @@ def my_transcript(request):
     if resp is not None:
         return resp
     term = resolve_academic_term(request.GET.get('term'))
-    summaries, overall = student_transcript(student, term=term, student_view=True)
+    summaries, overall, year_reports = student_semester_report(student, term=term, student_view=True)
     return render(
         request,
         'school/student_transcript.html',
@@ -72,6 +75,7 @@ def my_transcript(request):
             'student': student,
             'course_summaries': summaries,
             'overall_avg': overall,
+            'year_reports': year_reports,
             'term_filter': term,
             'all_terms': AcademicTerm.objects.all().order_by(
                 '-school_year', 'sort_order', '-starts_on'

@@ -39,6 +39,10 @@ class AcademicTermForm(forms.ModelForm):
         model = AcademicTerm
         fields = ['name', 'school_year', 'starts_on', 'ends_on', 'sort_order', 'is_current']
         widgets = {
+            'name': forms.TextInput(
+                attrs={'list': 'ethiopian-semester-options', 'placeholder': '1st Semester or 2nd Semester'}
+            ),
+            'school_year': forms.TextInput(attrs={'placeholder': 'e.g. 2025–2026'}),
             'starts_on': forms.DateInput(attrs={'type': 'date'}),
             'ends_on': forms.DateInput(attrs={'type': 'date'}),
         }

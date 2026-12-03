@@ -31,6 +31,7 @@ urlpatterns = [
     ),
     path('users/<int:user_pk>/set-password/', views.admin_set_password, name='admin_set_password'),
     path('academic/terms/', views.AcademicTermListView.as_view(), name='term_list'),
+    path('academic/terms/setup-semesters/', views.term_setup_semesters, name='term_setup_semesters'),
     path('academic/terms/add/', views.AcademicTermCreateView.as_view(), name='term_add'),
     path('academic/terms/<int:pk>/edit/', views.AcademicTermUpdateView.as_view(), name='term_edit'),
     path('academic/terms/<int:pk>/delete/', views.AcademicTermDeleteView.as_view(), name='term_delete'),
