@@ -2,6 +2,7 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
+from school.forms import StudentPortalAccountForm
 from school.models import Announcement, Student, TeacherProfile
 
 User = get_user_model()
@@ -298,3 +299,113 @@ class AdminCreationAndStudentRegistrationTests(TestCase):
         )
         self.assertEqual(weak_resp.status_code, 200)
         self.assertFalse(User.objects.filter(username='weakadmin').exists())
+
+
+class AuthSecurityAndLifecycleTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.admin = User.objects.create_user(
+            username='secadmin',
+            password='SecAdminPassword!99',
+            role=User.Role.ADMIN,
+        )
+        cls.student_user = User.objects.create_user(
+            username='secstudent',
+            password='SecStudentPassword!99',
+            first_name='Sec',
+            last_name='Student',
+            role=User.Role.STUDENT,
+        )
+        cls.student = Student.objects.create(
+            student_id='SEC-001',
+            first_name='Sec',
+            last_name='Student',
+            grade_level=Student.GradeLevel.TENTH,
+            user=cls.student_user,
+        )
+
+    def test_login_honors_safe_next_and_blocks_external_next(self):
+        target = reverse('school:student_list')
+        resp = self.client.post(
+            f'{reverse("school:login")}?next={target}',
+            {'username': 'secadmin', 'password': 'SecAdminPassword!99', 'next': target},
+        )
+        self.assertRedirects(resp, target)
+        self.client.logout()
+
+        bad_resp = self.client.post(
+            reverse('school:login'),
+            {'username': 'secadmin', 'password': 'SecAdminPassword!99', 'next': 'https://evil.example/'},
+        )
+        self.assertRedirects(bad_resp, reverse('school:dashboard'))
+
+    def test_admin_set_password_sanitizes_javascript_next_url(self):
+        self.client.force_login(self.admin)
+        url = reverse('school:admin_set_password', kwargs={'user_pk': self.student_user.pk})
+        resp = self.client.get(url, {'next': 'javascript:alert(1)'})
+        self.assertEqual(resp.status_code, 200)
+        self.assertNotContains(resp, 'javascript:alert(1)')
+
+    def test_admin_only_announcement_cannot_be_exposed_to_students(self):
+        self.client.force_login(self.admin)
+        create_resp = self.client.post(
+            reverse('school:announcement_add'),
+            {
+                'title': 'Private Admin Note',
+                'body': 'Confidential',
+                'visibility': Announcement.Visibility.ADMIN_ONLY,
+                'visible_to_students': 'on',
+            },
+        )
+        self.assertEqual(create_resp.status_code, 200)
+        self.assertFalse(Announcement.objects.filter(title='Private Admin Note').exists())
+
+        forced = Announcement.objects.create(
+            title='Forced Admin Only',
+            body='Secret',
+            author=self.admin,
+            visibility=Announcement.Visibility.ADMIN_ONLY,
+            visible_to_students=True,
+        )
+        self.client.force_login(self.student_user)
+        self.assertEqual(
+            self.client.get(reverse('school:announcement_detail', kwargs={'pk': forced.pk})).status_code,
+            404,
+        )
+        dash = self.client.get(reverse('school:my_dashboard'))
+        self.assertNotContains(dash, 'Forced Admin Only')
+
+    def test_student_update_syncs_user_and_delete_removes_portal_user(self):
+        self.client.force_login(self.admin)
+        self.client.post(
+            reverse('school:student_edit', kwargs={'pk': self.student.pk}),
+            {
+                'student_id': 'SEC-001',
+                'first_name': 'Updated',
+                'last_name': 'Learner',
+                'email': 'updated@riverside.edu',
+                'gender': 'F',
+                'grade_level': '10',
+            },
+        )
+        self.student_user.refresh_from_db()
+        self.assertEqual(self.student_user.first_name, 'Updated')
+        self.assertEqual(self.student_user.last_name, 'Learner')
+        self.assertEqual(self.student_user.email, 'updated@riverside.edu')
+
+        del_resp = self.client.post(reverse('school:student_delete', kwargs={'pk': self.student.pk}))
+        self.assertRedirects(del_resp, reverse('school:student_list'))
+        self.assertFalse(Student.objects.filter(pk=self.student.pk).exists())
+        self.assertFalse(User.objects.filter(pk=self.student_user.pk).exists())
+
+    def test_student_portal_form_preserves_whitespace_and_validates_password(self):
+        weak_form = StudentPortalAccountForm(
+            data={'username': 'stu_ws', 'password1': '123', 'password2': '123'}
+        )
+        self.assertFalse(weak_form.is_valid())
+        padded = ' PaddedPass!99 '
+        valid_form = StudentPortalAccountForm(
+            data={'username': 'stu_ws', 'password1': padded, 'password2': padded}
+        )
+        self.assertTrue(valid_form.is_valid())
+        self.assertEqual(valid_form.cleaned_data['password1'], padded)
