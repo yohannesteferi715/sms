@@ -1,4 +1,3 @@
-import json
 from datetime import date
 from collections import Counter, defaultdict
 
@@ -101,7 +100,7 @@ def student_annual_attendance(request):
     student, response = require_portal_student(request)
     if response is not None:
         return response
-    qs = AnnualAttendanceRecord.objects.filter(enrollment__student=student).select_related(
+    qs = AnnualAttendanceRecord.objects.filter(enrollment__student=student, session__finalized=True).select_related(
         'session__class_subject__subject', 'session__class_subject__teacher__user',
         'session__class_subject__academic_class', 'session__term', 'enrollment__academic_class',
     )
@@ -151,9 +150,9 @@ def student_annual_attendance(request):
         'status_choices': AnnualAttendanceRecord.Status.choices,
         'attendance_alerts': AttendanceAlert.objects.filter(student=student, read=False).select_related('attendance__session__class_subject__subject')[:10],
         'months': [(i, date(2020, i, 1).strftime('%B')) for i in range(1, 13)],
-        'chart_data': json.dumps({'months': month_labels, 'monthly': month_values,
-                                  'subjects': subject_labels, 'subject_pct': subject_values,
-                                  'distribution': [counts[k] for k in ['P','A','L','E']]}),
+        'chart_data': {'months': month_labels, 'monthly': month_values,
+                       'subjects': subject_labels, 'subject_pct': subject_values,
+                       'distribution': [counts[k] for k in ['P','A','L','E']]},
     })
 
 
@@ -161,7 +160,7 @@ def student_annual_attendance(request):
 def admin_attendance_analytics(request):
     if not request.user.is_school_admin:
         raise Http404()
-    qs = AnnualAttendanceRecord.objects.select_related(
+    qs = AnnualAttendanceRecord.objects.filter(session__finalized=True).select_related(
         'enrollment__student', 'enrollment__academic_class', 'session__term',
         'session__class_subject__academic_class', 'session__class_subject__subject',
     )
@@ -253,13 +252,13 @@ def admin_attendance_analytics(request):
                 'unexcused': sum(r.status == 'A' for r in student_records),
                 'pct': round(100 * sum(r.status == 'P' for r in student_eligible)/len(student_eligible), 1) if student_eligible else None})
     frequent.sort(key=lambda r: (-r['absent'], r['student'].last_name))
-    chart_data = json.dumps({
+    chart_data = {
         'daily_labels': [x[0] for x in mean_rows(daily)], 'daily': [x[1] for x in mean_rows(daily)],
         'grades': [x[0] for x in mean_rows(grade_map)], 'grade_pct': [x[1] for x in mean_rows(grade_map)],
         'sections': [x[0] for x in mean_rows(section_map)], 'section_pct': [x[1] for x in mean_rows(section_map)],
         'months': [x[0] for x in mean_rows(month_map)], 'monthly': [x[1] for x in mean_rows(month_map)],
         'distribution': [counts[k] for k in ['P','A','L','E']],
-    })
+    }
     if request.GET.get('export') == 'xlsx':
         from openpyxl import Workbook
         from openpyxl.utils import get_column_letter

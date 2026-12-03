@@ -219,7 +219,7 @@ class AnnualAcademicStructureTests(TestCase):
         self.assertIsNone(response.context['offering'])
 
     def test_student_attendance_is_private_and_admin_analytics_exports(self):
-        session = AttendanceSession.objects.create(class_subject=self.offering, term=self.term1, session_date=date(2026,1,10), period=1, recorded_by=self.teacher_user)
+        session = AttendanceSession.objects.create(class_subject=self.offering, term=self.term1, session_date=date(2026,1,10), period=1, recorded_by=self.teacher_user, finalized=True)
         AnnualAttendanceRecord.objects.create(session=session, enrollment=self.enrollment, status='A', reason='sick', recorded_by=self.teacher_user)
         self.client.force_login(self.student_user)
         response = self.client.get(reverse('school:student_annual_attendance'))
