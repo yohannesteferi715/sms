@@ -1,7 +1,7 @@
 from django import forms
 
 from ..models import Student, User
-from .common import input_class
+from .common import input_class, validate_password_pair
 
 
 class StudentForm(forms.ModelForm):
@@ -87,9 +87,13 @@ class StudentAdminCreateForm(StudentForm):
 
     def clean(self):
         data = super().clean()
-        p1, p2 = data.get('password1'), data.get('password2')
-        if p1 and p2 and p1 != p2:
-            self.add_error('password2', 'The two passwords do not match.')
+        candidate = User(
+            username=data.get('portal_username', ''),
+            first_name=data.get('first_name', ''),
+            last_name=data.get('last_name', ''),
+            email=data.get('email', '') or '',
+        )
+        validate_password_pair(self, data, user=candidate)
         return data
 
 
@@ -101,12 +105,14 @@ class StudentPortalAccountForm(forms.Form):
     )
     password1 = forms.CharField(
         label='Password',
+        strip=False,
         widget=forms.PasswordInput(
             attrs={'class': input_class(), 'autocomplete': 'new-password'},
         ),
     )
     password2 = forms.CharField(
         label='Password confirmation',
+        strip=False,
         widget=forms.PasswordInput(
             attrs={'class': input_class(), 'autocomplete': 'new-password'},
         ),
@@ -120,7 +126,6 @@ class StudentPortalAccountForm(forms.Form):
 
     def clean(self):
         data = super().clean()
-        p1, p2 = data.get('password1'), data.get('password2')
-        if p1 and p2 and p1 != p2:
-            self.add_error('password2', 'The two passwords do not match.')
+        candidate = User(username=data.get('username', ''))
+        validate_password_pair(self, data, user=candidate)
         return data

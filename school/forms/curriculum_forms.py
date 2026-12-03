@@ -71,6 +71,11 @@ class EnrollmentForm(forms.ModelForm):
         if self.section and cleaned.get('student'):
             if Enrollment.objects.filter(section=self.section, student=cleaned['student']).exists():
                 self.add_error('student', 'This student is already enrolled in this section.')
+            elif self.section.enrollments.count() >= self.section.max_students:
+                self.add_error(
+                    None,
+                    f'This section has reached its maximum capacity ({self.section.max_students} students).',
+                )
         return cleaned
 
     def save(self, commit=True):
@@ -134,3 +139,8 @@ class AssignmentForm(forms.ModelForm):
                     'w-full rounded-lg border border-slate-300 px-3 py-2 shadow-sm '
                     'focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 bg-white'
                 )
+
+    def clean(self):
+        if self.section and not self.instance.section_id:
+            self.instance.section = self.section
+        return super().clean()

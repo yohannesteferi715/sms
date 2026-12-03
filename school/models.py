@@ -1,7 +1,7 @@
 from django.contrib.auth.models import AbstractUser
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
-from django.db import models
+from django.db import models, transaction
 from django.urls import reverse
 
 
@@ -132,12 +132,17 @@ class AcademicTerm(models.Model):
     def __str__(self):
         return f'{self.name} ({self.school_year})'
 
+    def clean(self):
+        if self.starts_on and self.ends_on and self.starts_on > self.ends_on:
+            raise ValidationError({'ends_on': 'End date must be on or after the start date.'})
+
     def save(self, *args, **kwargs):
-        super().save(*args, **kwargs)
-        if self.is_current:
-            AcademicTerm.objects.filter(school_year=self.school_year, is_current=True).exclude(pk=self.pk).update(
-                is_current=False
-            )
+        with transaction.atomic():
+            super().save(*args, **kwargs)
+            if self.is_current:
+                AcademicTerm.objects.filter(school_year=self.school_year, is_current=True).exclude(
+                    pk=self.pk
+                ).update(is_current=False)
 
 
 class AssessmentType(models.Model):
@@ -181,6 +186,24 @@ class ClassSection(models.Model):
 
     def get_absolute_url(self):
         return reverse('school:section_detail', kwargs={'pk': self.pk})
+
+    def clean(self):
+        if self.max_students is not None and self.max_students < 1:
+            raise ValidationError({'max_students': 'Maximum students must be at least 1.'})
+        if self.teacher_id and self.school_year and self.period is not None:
+            conflict = (
+                ClassSection.objects.filter(
+                    teacher_id=self.teacher_id,
+                    school_year=self.school_year,
+                    period=self.period,
+                )
+                .exclude(pk=self.pk)
+                .exists()
+            )
+            if conflict:
+                raise ValidationError(
+                    {'period': 'This teacher already has a class scheduled in that period and school year.'}
+                )
 
 
 class Enrollment(models.Model):
@@ -305,6 +328,12 @@ class Assignment(models.Model):
     def __str__(self):
         return f'{self.title} ({self.section})'
 
+    def clean(self):
+        if self.max_points is not None and self.max_points <= 0:
+            raise ValidationError({'max_points': 'Maximum points must be greater than zero.'})
+        if self.term_id and self.section_id and self.term.school_year != self.section.school_year:
+            raise ValidationError({'term': 'Selected term must belong to this section’s school year.'})
+
 
 class Announcement(models.Model):
     class Visibility(models.TextChoices):
@@ -335,6 +364,12 @@ class Announcement(models.Model):
 
     def get_absolute_url(self):
         return reverse('school:announcement_detail', kwargs={'pk': self.pk})
+
+    def clean(self):
+        if self.visibility == self.Visibility.ADMIN_ONLY and self.visible_to_students:
+            raise ValidationError(
+                {'visible_to_students': 'Administrator-only announcements cannot be visible to students.'}
+            )
 
 
 class DisciplineRecord(models.Model):
@@ -379,6 +414,18 @@ class DisciplineRecord(models.Model):
     def get_absolute_url(self):
         return reverse('school:incident_detail', kwargs={'pk': self.pk})
 
+    def clean(self):
+        if (
+            self.student_id
+            and self.related_section_id
+            and not Enrollment.objects.filter(
+                student_id=self.student_id, section_id=self.related_section_id
+            ).exists()
+        ):
+            raise ValidationError(
+                {'related_section': 'The selected student is not enrolled in that class section.'}
+            )
+
 
 class Grade(models.Model):
     class StudentAcknowledgment(models.TextChoices):
@@ -407,6 +454,8 @@ class Grade(models.Model):
         unique_together = [('enrollment', 'assignment')]
 
     def clean(self):
+        if self.points is not None and self.points < 0:
+            raise ValidationError({'points': 'Points cannot be negative.'})
         if self.enrollment_id and self.assignment_id:
             en = self.enrollment
             asg = self.assignment

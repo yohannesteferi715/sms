@@ -10,7 +10,7 @@ from ..models import (
     StudentGroup,
     StudentGroupType,
 )
-from .common import input_class
+from .common import apply_widget_styles
 
 
 class SchoolCalendarEventForm(forms.ModelForm):
@@ -21,18 +21,7 @@ class SchoolCalendarEventForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        for name, field in self.fields.items():
-            if not hasattr(field.widget, 'attrs'):
-                continue
-            if isinstance(field.widget, forms.Textarea):
-                field.widget.attrs.setdefault('class', input_class() + ' min-h-[100px]')
-            elif isinstance(field.widget, forms.Select):
-                field.widget.attrs['class'] = (
-                    'w-full rounded-lg border border-slate-300 px-3 py-2 shadow-sm '
-                    'focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 bg-white'
-                )
-            else:
-                field.widget.attrs.setdefault('class', input_class())
+        apply_widget_styles(self)
 
 
 class AssessmentTypeForm(forms.ModelForm):
@@ -42,9 +31,7 @@ class AssessmentTypeForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        for field in self.fields.values():
-            if hasattr(field.widget, 'attrs'):
-                field.widget.attrs.setdefault('class', input_class())
+        apply_widget_styles(self)
 
 
 class AcademicTermForm(forms.ModelForm):
@@ -58,11 +45,7 @@ class AcademicTermForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        for field in self.fields.values():
-            if hasattr(field.widget, 'attrs'):
-                field.widget.attrs.setdefault('class', input_class())
-            if isinstance(field.widget, forms.CheckboxInput):
-                field.widget.attrs.setdefault('class', 'h-4 w-4 rounded border-slate-300 text-teal-600')
+        apply_widget_styles(self)
 
 
 class StudentGroupTypeForm(forms.ModelForm):
@@ -72,11 +55,7 @@ class StudentGroupTypeForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        for field in self.fields.values():
-            if hasattr(field.widget, 'attrs'):
-                field.widget.attrs.setdefault('class', input_class())
-            if isinstance(field.widget, forms.Textarea):
-                field.widget.attrs.setdefault('class', input_class() + ' min-h-[100px]')
+        apply_widget_styles(self)
 
 
 class StudentGroupForm(forms.ModelForm):
@@ -99,18 +78,7 @@ class StudentGroupForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.fields['students'].queryset = Student.objects.all().order_by('last_name', 'first_name')
         self.fields['students'].required = False
-        for name, field in self.fields.items():
-            if name == 'students':
-                continue
-            if hasattr(field.widget, 'attrs'):
-                field.widget.attrs.setdefault('class', input_class())
-            if isinstance(field.widget, forms.Select):
-                field.widget.attrs['class'] = (
-                    'w-full rounded-lg border border-slate-300 px-3 py-2 shadow-sm '
-                    'focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 bg-white'
-                )
-            if isinstance(field.widget, forms.Textarea):
-                field.widget.attrs.setdefault('class', input_class() + ' min-h-[100px]')
+        apply_widget_styles(self, skip_fields=('students',))
 
 
 class AnnouncementForm(forms.ModelForm):
@@ -121,19 +89,7 @@ class AnnouncementForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['expires_at'].required = False
-        self.fields['body'].widget.attrs.setdefault('class', input_class() + ' min-h-[120px]')
-        for name, field in self.fields.items():
-            if name == 'body':
-                continue
-            if hasattr(field.widget, 'attrs'):
-                field.widget.attrs.setdefault('class', input_class())
-            if isinstance(field.widget, forms.Select):
-                field.widget.attrs['class'] = (
-                    'w-full rounded-lg border border-slate-300 px-3 py-2 shadow-sm '
-                    'focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 bg-white'
-                )
-            if isinstance(field.widget, forms.CheckboxInput):
-                field.widget.attrs.setdefault('class', 'h-4 w-4 rounded border-slate-300 text-teal-600')
+        apply_widget_styles(self, textarea_min_h='min-h-[120px]')
 
 
 class DisciplineRecordForm(forms.ModelForm):
@@ -154,15 +110,4 @@ class DisciplineRecordForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        for name, field in self.fields.items():
-            if hasattr(field.widget, 'attrs'):
-                field.widget.attrs.setdefault('class', input_class())
-            if isinstance(field.widget, forms.Select):
-                field.widget.attrs['class'] = (
-                    'w-full rounded-lg border border-slate-300 px-3 py-2 shadow-sm '
-                    'focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 bg-white'
-                )
-            if isinstance(field.widget, forms.Textarea):
-                field.widget.attrs.setdefault('class', input_class() + ' min-h-[100px]')
-            if isinstance(field.widget, forms.CheckboxInput):
-                field.widget.attrs.setdefault('class', 'h-4 w-4 rounded border-slate-300 text-teal-600')
+        apply_widget_styles(self)

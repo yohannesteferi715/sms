@@ -1,10 +1,8 @@
 from django import forms
 from django.contrib.auth.forms import AuthenticationForm, PasswordChangeForm
-from django.contrib.auth.password_validation import validate_password
-from django.core.exceptions import ValidationError
 
 from ..models import TeacherProfile, User
-from .common import PW_BASE, input_class
+from .common import PW_BASE, input_class, validate_password_pair
 
 
 class SchoolLoginForm(AuthenticationForm):
@@ -58,9 +56,7 @@ class AdminSetPasswordForm(forms.Form):
 
     def clean(self):
         data = super().clean()
-        p1, p2 = data.get('password1'), data.get('password2')
-        if p1 and p2 and p1 != p2:
-            self.add_error('password2', 'The two passwords do not match.')
+        validate_password_pair(self, data, user=getattr(self, 'target_user', None))
         return data
 
 
@@ -111,9 +107,13 @@ class TeacherUserForm(forms.Form):
 
     def clean(self):
         data = super().clean()
-        p1, p2 = data.get('password1'), data.get('password2')
-        if p1 and p2 and p1 != p2:
-            self.add_error('password2', 'The two passwords do not match.')
+        candidate = User(
+            username=data.get('username', ''),
+            first_name=data.get('first_name', ''),
+            last_name=data.get('last_name', ''),
+            email=data.get('email', '') or '',
+        )
+        validate_password_pair(self, data, user=candidate)
         return data
 
 
@@ -170,18 +170,11 @@ class AdminUserForm(forms.Form):
 
     def clean(self):
         data = super().clean()
-        p1, p2 = data.get('password1'), data.get('password2')
-        if p1 and p2 and p1 != p2:
-            self.add_error('password2', 'The two passwords do not match.')
-        elif p1:
-            candidate = User(
-                username=data.get('username', ''),
-                first_name=data.get('first_name', ''),
-                last_name=data.get('last_name', ''),
-                email=data.get('email', '') or '',
-            )
-            try:
-                validate_password(p1, user=candidate)
-            except ValidationError as exc:
-                self.add_error('password1', exc)
+        candidate = User(
+            username=data.get('username', ''),
+            first_name=data.get('first_name', ''),
+            last_name=data.get('last_name', ''),
+            email=data.get('email', '') or '',
+        )
+        validate_password_pair(self, data, user=candidate)
         return data
