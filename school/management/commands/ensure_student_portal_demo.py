@@ -73,7 +73,10 @@ class Command(BaseCommand):
         Enrollment.objects.get_or_create(student=student, section=section)
 
         quiz_type, _ = AssessmentType.objects.get_or_create(name='Quiz', defaults={'sort_order': 20})
-        fall = AcademicTerm.objects.filter(school_year=year, name='Fall semester').first()
+        fall = (
+            AcademicTerm.objects.filter(school_year=year, name='1st Semester').first()
+            or AcademicTerm.objects.filter(school_year=year, name='Fall semester').first()
+        )
 
         asg_defaults = {
             'max_points': Decimal('50'),

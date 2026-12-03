@@ -84,20 +84,20 @@ class Command(BaseCommand):
         year = '2025–2026'
         fall, _ = AcademicTerm.objects.get_or_create(
             school_year=year,
-            name='Fall semester',
+            name='1st Semester',
             defaults={
-                'starts_on': date(2025, 8, 15),
-                'ends_on': date(2025, 12, 20),
+                'starts_on': date(2025, 9, 11),
+                'ends_on': date(2026, 1, 31),
                 'sort_order': 1,
                 'is_current': True,
             },
         )
         AcademicTerm.objects.get_or_create(
             school_year=year,
-            name='Spring semester',
+            name='2nd Semester',
             defaults={
-                'starts_on': date(2026, 1, 6),
-                'ends_on': date(2026, 6, 15),
+                'starts_on': date(2026, 2, 1),
+                'ends_on': date(2026, 6, 30),
                 'sort_order': 2,
                 'is_current': False,
             },
@@ -204,9 +204,11 @@ class Command(BaseCommand):
             hw.save(update_fields=['term', 'assessment_type'])
 
         admin_user = User.objects.filter(username='admin').first()
-        if admin_user and not SchoolCalendarEvent.objects.filter(title='Fall midterm week').exists():
+        if admin_user and not SchoolCalendarEvent.objects.filter(
+            title__in=('1st Semester midterm week', 'Fall midterm week')
+        ).exists():
             SchoolCalendarEvent.objects.get_or_create(
-                title='Fall midterm week',
+                title='1st Semester midterm week',
                 event_date=date(2025, 10, 13),
                 defaults={
                     'body': 'Study guides posted in each class.',

@@ -45,6 +45,14 @@ class TeacherProfile(models.Model):
 
 class Student(models.Model):
     class GradeLevel(models.IntegerChoices):
+        FIRST = 1, 'Grade 1'
+        SECOND = 2, 'Grade 2'
+        THIRD = 3, 'Grade 3'
+        FOURTH = 4, 'Grade 4'
+        FIFTH = 5, 'Grade 5'
+        SIXTH = 6, 'Grade 6'
+        SEVENTH = 7, 'Grade 7'
+        EIGHTH = 8, 'Grade 8'
         NINTH = 9, 'Grade 9'
         TENTH = 10, 'Grade 10'
         ELEVENTH = 11, 'Grade 11'
@@ -112,9 +120,9 @@ class Subject(models.Model):
 
 
 class AcademicTerm(models.Model):
-    """Grading period within a school year (e.g. Fall / Spring)."""
+    """Semester / grading period within a school year (e.g. 1st Semester / 2nd Semester)."""
 
-    name = models.CharField(max_length=64)
+    name = models.CharField(max_length=64, help_text='e.g. 1st Semester or 2nd Semester')
     school_year = models.CharField(max_length=32)
     starts_on = models.DateField()
     ends_on = models.DateField()
@@ -167,7 +175,7 @@ class ClassSection(models.Model):
     homeroom_section = models.CharField(
         max_length=16,
         blank=True,
-        help_text='Optional class group label, e.g. 9A, 9B, 10C (high-school sections).',
+        help_text='Optional class group label, e.g. 1A, 5B, 10C (Grades 1–12 sections).',
     )
     room = models.CharField(max_length=32, blank=True)
     period = models.PositiveSmallIntegerField(
@@ -305,7 +313,7 @@ class Assignment(models.Model):
         blank=True,
         on_delete=models.SET_NULL,
         related_name='assignments',
-        help_text='Leave blank for year-long or unassigned work.',
+        help_text='Leave blank for year-long work, or select 1st Semester / 2nd Semester.',
     )
     title = models.CharField(max_length=200)
     description = models.TextField(blank=True)
