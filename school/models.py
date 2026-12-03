@@ -143,6 +143,18 @@ class AcademicTerm(models.Model):
     def clean(self):
         if self.starts_on and self.ends_on and self.starts_on > self.ends_on:
             raise ValidationError({'ends_on': 'End date must be on or after the start date.'})
+        allowed_names = {'1st Semester', '2nd Semester', 'Semester 1', 'Semester 2'}
+        if self.name not in allowed_names:
+            raise ValidationError({'name': 'An academic year contains only Semester 1 and Semester 2.'})
+        semantic_order = 1 if self.name in {'1st Semester', 'Semester 1'} else 2
+        if self.sort_order != semantic_order:
+            raise ValidationError({'sort_order': 'Semester 1 must have order 1 and Semester 2 order 2.'})
+        if self.school_year and AcademicTerm.objects.filter(
+            school_year=self.school_year, sort_order=semantic_order
+        ).exclude(pk=self.pk).exists():
+            raise ValidationError({'name': 'This semester already exists for the academic year.'})
+        if self.school_year and AcademicTerm.objects.filter(school_year=self.school_year).exclude(pk=self.pk).count() >= 2:
+            raise ValidationError({'school_year': 'An academic year can contain exactly two semesters.'})
 
     def save(self, *args, **kwargs):
         with transaction.atomic():
@@ -525,3 +537,140 @@ class AttendanceRecord(models.Model):
 
     def __str__(self):
         return f'{self.date} {self.enrollment.student} {self.get_status_display()}'
+
+
+class AcademicClass(models.Model):
+    """A grade and homeroom section offered for one complete academic year."""
+
+    grade_level = models.PositiveSmallIntegerField(choices=Student.GradeLevel.choices)
+    section_code = models.CharField(max_length=16, help_text='For example A, B, or C.')
+    school_year = models.CharField(max_length=32)
+    max_students = models.PositiveIntegerField(default=35)
+
+    class Meta:
+        ordering = ['school_year', 'grade_level', 'section_code']
+        constraints = [models.UniqueConstraint(
+            fields=['school_year', 'grade_level', 'section_code'], name='unique_academic_class_year_grade_section'
+        )]
+
+    def __str__(self):
+        return f'Grade {self.grade_level}{self.section_code} ({self.school_year})'
+
+
+class ClassSubject(models.Model):
+    """Subject offering fixed to a particular year's class, preserving history."""
+
+    academic_class = models.ForeignKey(AcademicClass, on_delete=models.PROTECT, related_name='class_subjects')
+    subject = models.ForeignKey(Subject, on_delete=models.PROTECT, related_name='class_subjects')
+    teacher = models.ForeignKey(TeacherProfile, on_delete=models.PROTECT, related_name='class_subjects')
+
+    class Meta:
+        ordering = ['subject__code']
+        constraints = [models.UniqueConstraint(fields=['academic_class', 'subject'], name='unique_subject_per_academic_class')]
+
+    def clean(self):
+        if self.pk and ClassSubject.objects.filter(pk=self.pk).exists():
+            previous = ClassSubject.objects.get(pk=self.pk)
+            if (previous.academic_class_id != self.academic_class_id or previous.subject_id != self.subject_id) and self.assessment_rules.exists():
+                raise ValidationError('A class subject with assessment history cannot be moved or replaced.')
+
+    def __str__(self):
+        return f'{self.academic_class}: {self.subject}'
+
+
+class AnnualEnrollment(models.Model):
+    class Status(models.TextChoices):
+        ACTIVE = 'active', 'Active'
+        PROMOTED = 'promoted', 'Promoted'
+        REPEATING = 'repeating', 'Repeating'
+        WITHDRAWN = 'withdrawn', 'Withdrawn'
+
+    student = models.ForeignKey(Student, on_delete=models.PROTECT, related_name='annual_enrollments')
+    academic_class = models.ForeignKey(AcademicClass, on_delete=models.PROTECT, related_name='enrollments')
+    status = models.CharField(max_length=16, choices=Status.choices, default=Status.ACTIVE)
+    enrolled_on = models.DateField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['student__last_name', 'student__first_name']
+        constraints = [models.UniqueConstraint(fields=['student', 'academic_class'], name='unique_student_in_academic_class')]
+
+    def __str__(self):
+        return f'{self.student} in {self.academic_class}'
+
+    def clean(self):
+        if self.student_id and self.academic_class_id and self.student.grade_level != self.academic_class.grade_level:
+            raise ValidationError({'academic_class': 'The class grade must match the student grade.'})
+        if self.student_id and self.academic_class_id:
+            duplicates = AnnualEnrollment.objects.filter(
+                student_id=self.student_id,
+                academic_class__school_year=self.academic_class.school_year,
+                status=self.Status.ACTIVE,
+            ).exclude(pk=self.pk)
+            if duplicates.exists():
+                raise ValidationError({'academic_class': 'This student already has an enrollment for that academic year.'})
+            if self.status == self.Status.ACTIVE:
+                class_enrollment_count = AnnualEnrollment.objects.filter(
+                    academic_class_id=self.academic_class_id,
+                    status=self.Status.ACTIVE,
+                ).exclude(pk=self.pk).count()
+                if class_enrollment_count >= self.academic_class.max_students:
+                    raise ValidationError({'academic_class': 'This academic class has reached its maximum capacity.'})
+
+
+class AssessmentRule(models.Model):
+    """Maximum points for one assessment type in a class subject and semester."""
+
+    class_subject = models.ForeignKey(ClassSubject, on_delete=models.PROTECT, related_name='assessment_rules')
+    term = models.ForeignKey(AcademicTerm, on_delete=models.PROTECT, related_name='assessment_rules')
+    assessment_type = models.ForeignKey(AssessmentType, on_delete=models.PROTECT, related_name='assessment_rules')
+    max_points = models.DecimalField(max_digits=7, decimal_places=2, validators=[MinValueValidator(0.01)])
+
+    class Meta:
+        ordering = ['term__sort_order', 'assessment_type__sort_order']
+        constraints = [models.UniqueConstraint(fields=['class_subject', 'term', 'assessment_type'], name='unique_assessment_rule_per_subject_term_type')]
+
+    def __str__(self):
+        return f'{self.class_subject} · {self.term} · {self.assessment_type} / {self.max_points}'
+
+    def clean(self):
+        if self.class_subject_id and self.term_id and self.class_subject.academic_class.school_year != self.term.school_year:
+            raise ValidationError({'term': 'The semester must belong to the class academic year.'})
+
+
+class AssessmentMark(models.Model):
+    enrollment = models.ForeignKey(AnnualEnrollment, on_delete=models.PROTECT, related_name='marks')
+    assessment_rule = models.ForeignKey(AssessmentRule, on_delete=models.PROTECT, related_name='marks')
+    points = models.DecimalField(max_digits=7, decimal_places=2, null=True, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['assessment_rule__term__sort_order', 'assessment_rule__assessment_type__sort_order']
+        constraints = [models.UniqueConstraint(fields=['enrollment', 'assessment_rule'], name='unique_mark_per_enrollment_assessment')]
+
+    def clean(self):
+        if self.enrollment_id and self.assessment_rule_id:
+            enrollment, rule = self.enrollment, self.assessment_rule
+            if enrollment.academic_class_id != rule.class_subject.academic_class_id:
+                raise ValidationError('The mark assessment must belong to the student’s enrolled class.')
+        if self.points is not None and self.assessment_rule_id and self.points > self.assessment_rule.max_points:
+            raise ValidationError({'points': 'Mark cannot exceed the configured maximum.'})
+        if self.points is not None and self.points < 0:
+            raise ValidationError({'points': 'Mark cannot be negative.'})
+
+
+class PromotionRule(models.Model):
+    """Configurable annual promotion thresholds."""
+
+    school_year = models.CharField(max_length=32, unique=True)
+    minimum_annual_average = models.DecimalField(
+        max_digits=5, decimal_places=2, default=50,
+        validators=[MinValueValidator(0), MaxValueValidator(100)],
+    )
+    minimum_subject_average = models.DecimalField(
+        max_digits=5, decimal_places=2, null=True, blank=True,
+        validators=[MinValueValidator(0), MaxValueValidator(100)],
+    )
+    maximum_failed_subjects = models.PositiveSmallIntegerField(default=0)
+
+    def __str__(self):
+        return f'Promotion rules ({self.school_year})'

@@ -26,6 +26,13 @@ from .academic_admin import (
     StudentGroupTypeUpdateView,
     StudentGroupUpdateView,
 )
+from .annual_admin import (
+    AcademicClassCreateView, AcademicClassDeleteView, AcademicClassListView, AcademicClassUpdateView,
+    AnnualEnrollmentCreateView, AnnualEnrollmentDeleteView, AnnualEnrollmentListView, AnnualEnrollmentUpdateView,
+    AssessmentRuleCreateView, AssessmentRuleDeleteView, AssessmentRuleListView, AssessmentRuleUpdateView,
+    ClassSubjectCreateView, ClassSubjectDeleteView, ClassSubjectListView, ClassSubjectUpdateView,
+    PromotionRuleCreateView, PromotionRuleDeleteView, PromotionRuleListView, PromotionRuleUpdateView,
+)
 from .access import (
     calendar_events_for_user,
     ensure_staff_not_student,
@@ -67,7 +74,7 @@ from .communications import (
     DisciplineRecordUpdateView,
 )
 from .mixins import AdminMixin, StaffMixin
-from .portal import my_class_detail, my_dashboard, my_grade_response, my_schedule, my_transcript
+from .portal import my_class_detail, my_dashboard, my_grade_response, my_schedule, my_transcript, teacher_assessments
 from .sections import (
     SectionCreateView,
     SectionDeleteView,
@@ -101,6 +108,11 @@ from .subjects import (
 from .teachers import TeacherDetailView, TeacherListView, teacher_create, teacher_edit
 
 __all__ = [
+    'AcademicClassCreateView', 'AcademicClassDeleteView', 'AcademicClassListView', 'AcademicClassUpdateView',
+    'AnnualEnrollmentCreateView', 'AnnualEnrollmentDeleteView', 'AnnualEnrollmentListView', 'AnnualEnrollmentUpdateView',
+    'AssessmentRuleCreateView', 'AssessmentRuleDeleteView', 'AssessmentRuleListView', 'AssessmentRuleUpdateView',
+    'ClassSubjectCreateView', 'ClassSubjectDeleteView', 'ClassSubjectListView', 'ClassSubjectUpdateView',
+    'PromotionRuleCreateView', 'PromotionRuleDeleteView', 'PromotionRuleListView', 'PromotionRuleUpdateView',
     'AcademicTermCreateView',
     'AcademicTermDeleteView',
     'AcademicTermListView',
@@ -169,6 +181,7 @@ __all__ = [
     'my_grade_response',
     'my_schedule',
     'my_transcript',
+    'teacher_assessments',
     'ordered_sections_for_schedule',
     'require_portal_student',
     'resolve_academic_term',

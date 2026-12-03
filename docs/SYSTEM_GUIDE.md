@@ -119,8 +119,13 @@ If `admin` already exists, the command may **skip** creating the admin user and 
 - **Teacher profile** — One-to-one with a user; `employee_id`, department, phone.
 - **Class section** — A concrete offering: subject + teacher + name + school year + optional room, **period**, **homeroom label** (e.g. 9A), max students.
 - **Enrollment** — Student placed in a section (unique per student + section).
-- **Academic term** — Named window within a school year (e.g. Fall / Spring); assignments can link to a term.
+- **Academic class** — Grade 1–12 homeroom section for one school year (e.g. Grade 8B).
+- **Class subject** — Subject and assigned teacher attached to one academic class. The subject list is class-specific and remains attached to its year for historical records.
+- **Annual enrollment** — Student registered once in an academic class for the full year; the student's subjects are inherited from that class.
+- **Academic term** — One of exactly two semesters in a school year (1st Semester and 2nd Semester).
 - **Assessment type** — Configurable label for assignments (e.g. Homework, Quiz, Final); used for grouping and reporting, not for different grading rules.
+- **Assessment rule / mark** — Per class subject and semester assessment type with configurable maximum points; one mark per annual enrollment and rule.
+- **Promotion rule** — Per-year minimum overall average, optional minimum subject average, and allowed number of failed subjects.
 - **Assignment** — Belongs to one section; has title, description, optional **handout file**, **max points**, optional due date, optional term, **assessment type**, and **`grades_published`** (controls student visibility of scores).
 - **Grade** — One row per (enrollment, assignment): **points** (decimal) and optional **comment** (short text).
 - **Attendance record** — One row per (enrollment, **date**): status (present / absent / tardy / excused), optional note, **`recorded_by`** (the user who saved it).
@@ -157,6 +162,8 @@ If `admin` already exists, the command may **skip** creating the admin user and 
 - **Assessment types:** `/academic/assessment-types/` (e.g. Quiz, Assignment)
 - **Calendar:** `/academic/calendar/`
 - **Group types & groups:** `/academic/group-types/`, `/academic/groups/`
+
+The Grade 1–12 annual structure is managed from the **Annual academics** menu: create an **Academic class** for each year/grade/section, add its **Class subjects** with teacher assignments, then create **Annual enrollments**. Add exactly two semesters through `/academic/terms/` (or the setup-semesters action), configure **Assessment rules** for each class subject and semester, and set **Promotion rules** for the year. At year end, update the student's grade and set the prior enrollment to Promoted or Repeating before creating the next year's enrollment. A student receives the subjects attached to their annual class enrollment; no per-subject registration is needed. Changing class subjects should be done on the relevant year's class so prior years remain intact.
 
 ### 7.5 Communication and discipline
 
@@ -207,6 +214,8 @@ If `admin` already exists, the command may **skip** creating the admin user and 
 
 Teachers can save grades **multiple times** (e.g. during class); publishing is a separate checkbox saved with the same form.
 
+For the annual Grade 1–12 assessment structure, use **Assessment marks** (`/assessments/marks/`). The page only lists class subjects assigned to the signed-in teacher. Select a semester and enter marks for its configured assessment rules; the system checks each mark against its maximum. Class averages and completion counts are shown above the mark grid.
+
 ---
 
 ## 9. Student portal
@@ -221,6 +230,8 @@ Typical URLs:
 | `/my/schedule/` | Period-ordered schedule |
 | `/my/transcript/` | Full transcript-style view (published scores; unpublished may show as pending) |
 | `/my/class/<enrollment_id>/` | One class: grades by assessment type, attendance summary, materials link if handout exists |
+
+The dashboard also shows annual-class enrollment, each subject's two semester totals and assessment marks, annual subject averages, the overall average using the class's actual subject count, and the configured final PASS/FAIL decision. Older annual enrollments remain selectable after promotion.
 
 Students **cannot** access staff sections, grade grids, or analytics.
 

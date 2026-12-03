@@ -2,16 +2,22 @@ from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as DjangoUserAdmin
 
 from .models import (
+    AcademicClass,
     AcademicTerm,
+    AnnualEnrollment,
     Announcement,
     AssessmentType,
+    AssessmentMark,
+    AssessmentRule,
     Assignment,
     AttendanceRecord,
     ClassSection,
+    ClassSubject,
     DisciplineRecord,
     Enrollment,
     Grade,
     GradeFeedbackNotification,
+    PromotionRule,
     SchoolCalendarEvent,
     Student,
     StudentGroup,
@@ -109,6 +115,48 @@ class ClassSectionAdmin(admin.ModelAdmin):
 class EnrollmentAdmin(admin.ModelAdmin):
     list_display = ('student', 'section', 'enrolled_on')
     list_filter = ('section__school_year',)
+
+
+class ClassSubjectInline(admin.TabularInline):
+    model = ClassSubject
+    extra = 1
+
+
+@admin.register(AcademicClass)
+class AcademicClassAdmin(admin.ModelAdmin):
+    list_display = ('school_year', 'grade_level', 'section_code', 'max_students')
+    list_filter = ('school_year', 'grade_level')
+    inlines = [ClassSubjectInline]
+
+
+@admin.register(ClassSubject)
+class ClassSubjectAdmin(admin.ModelAdmin):
+    list_display = ('academic_class', 'subject', 'teacher')
+    list_filter = ('academic_class__school_year', 'academic_class__grade_level', 'subject')
+
+
+@admin.register(AnnualEnrollment)
+class AnnualEnrollmentAdmin(admin.ModelAdmin):
+    list_display = ('student', 'academic_class', 'status', 'enrolled_on')
+    list_filter = ('academic_class__school_year', 'academic_class__grade_level', 'status')
+    search_fields = ('student__student_id', 'student__first_name', 'student__last_name')
+
+
+@admin.register(AssessmentRule)
+class AssessmentRuleAdmin(admin.ModelAdmin):
+    list_display = ('class_subject', 'term', 'assessment_type', 'max_points')
+    list_filter = ('term__school_year', 'term', 'assessment_type')
+
+
+@admin.register(AssessmentMark)
+class AssessmentMarkAdmin(admin.ModelAdmin):
+    list_display = ('enrollment', 'assessment_rule', 'points', 'updated_at')
+    list_filter = ('assessment_rule__term', 'assessment_rule__assessment_type')
+
+
+@admin.register(PromotionRule)
+class PromotionRuleAdmin(admin.ModelAdmin):
+    list_display = ('school_year', 'minimum_annual_average', 'minimum_subject_average', 'maximum_failed_subjects')
 
 
 @admin.register(Assignment)

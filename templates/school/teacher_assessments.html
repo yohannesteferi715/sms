@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Assessment marks · Riverside High{% endblock %}
+{% block content %}
+<div class="mb-6">
+    <h1 class="text-3xl font-bold text-slate-900">Assessment marks</h1>
+    <p class="mt-1 text-sm text-slate-600">Choose an assigned class subject and semester to enter marks.</p>
+</div>
+<form method="get" class="rh-analytics-panel mb-6 grid gap-4 sm:grid-cols-3">
+    <label class="text-sm font-medium">Class subject
+        <select name="class_subject" class="rh-select mt-1 w-full" onchange="this.form.submit()">
+            <option value="">Choose class and subject</option>
+            {% for offering in offerings %}<option value="{{ offering.pk }}" {% if selected_offering.pk == offering.pk %}selected{% endif %}>{{ offering.academic_class }} · {{ offering.subject.name }}</option>{% endfor %}
+        </select>
+    </label>
+    {% if selected_offering %}<input type="hidden" name="class_subject" value="{{ selected_offering.pk }}">{% endif %}
+    <label class="text-sm font-medium">Semester
+        <select name="term" class="rh-select mt-1 w-full" onchange="this.form.submit()">
+            <option value="">Choose semester</option>
+            {% for term in terms %}<option value="{{ term.pk }}" {% if selected_term.pk == term.pk %}selected{% endif %}>{{ term.name }}</option>{% endfor %}
+        </select>
+    </label>
+</form>
+{% if selected_offering and selected_term %}
+<form method="post" class="rh-analytics-panel">
+    {% csrf_token %}<input type="hidden" name="class_subject" value="{{ selected_offering.pk }}"><input type="hidden" name="term" value="{{ selected_term.pk }}">
+    <h2 class="mb-4 text-lg font-semibold">{{ selected_offering.academic_class }} · {{ selected_offering.subject.name }} · {{ selected_term.name }}</h2>
+    {% if class_performance %}<div class="mb-4 flex flex-wrap gap-2">{% for summary in class_performance %}<div class="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-700">{{ summary.rule.assessment_type.name }} class average: <strong>{% if summary.average is not None %}{{ summary.average|floatformat:1 }} / {{ summary.rule.max_points }}{% else %}—{% endif %}</strong> · {{ summary.marked_count }}/{{ summary.student_count }} marked</div>{% endfor %}</div>{% endif %}
+    {% if rules %}<div class="overflow-x-auto"><table class="min-w-full text-left text-sm">
+        <thead class="border-b text-xs uppercase text-slate-500"><tr><th class="px-3 py-2">Student</th>{% for rule in rules %}<th class="px-3 py-2">{{ rule.assessment_type.name }} / {{ rule.max_points }}</th>{% endfor %}</tr></thead>
+        <tbody class="divide-y divide-slate-100">{% for row in mark_rows %}<tr>
+            <td class="px-3 py-2 font-medium">{{ row.enrollment.student.full_name }}</td>
+            {% for cell in row.cells %}<td class="px-3 py-2"><input class="w-24 rounded border border-slate-300 px-2 py-1" type="number" min="0" max="{{ cell.rule.max_points }}" step="0.01" name="mark_{{ row.enrollment.pk }}_{{ cell.rule.pk }}" value="{{ cell.value|default_if_none:'' }}" aria-label="{{ cell.rule.assessment_type }} for {{ row.enrollment.student }}"></td>{% endfor %}
+        </tr>{% empty %}<tr><td class="px-3 py-4 text-slate-500" colspan="{{ rules|length|add:1 }}">No active students registered in this class.</td></tr>{% endfor %}</tbody>
+    </table></div><div class="mt-5"><button class="rh-btn-primary" type="submit">Save marks</button></div>
+    {% else %}<p class="text-sm text-slate-500">No assessment types and maximum marks are configured for this subject and semester. An administrator can set them in Assessment rules.</p>{% endif %}
+</form>
+{% endif %}
+{% endblock %}

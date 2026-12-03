@@ -2,20 +2,26 @@
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
 from ..academic import letter_grade, student_semester_report
+from ..annual_results import annual_result
 from ..models import (
     AcademicTerm,
     Announcement,
+    AnnualEnrollment,
+    AssessmentMark,
+    AssessmentRule,
     Assignment,
     AttendanceRecord,
     Enrollment,
     Grade,
     GradeFeedbackNotification,
+    ClassSubject,
 )
 from .access import calendar_events_for_user, require_portal_student, resolve_academic_term
 
@@ -153,6 +159,20 @@ def my_dashboard(request):
         student, enrollments, year_reports
     )
     active_school_year = primary_report['school_year'] if primary_report else ''
+    annual_enrollments = list(
+        AnnualEnrollment.objects.filter(student=student)
+        .select_related('academic_class').order_by('-academic_class__school_year')
+    )
+    requested_enrollment = request.GET.get('annual_enrollment')
+    annual_enrollment = next(
+        (item for item in annual_enrollments if str(item.pk) == requested_enrollment), None
+    )
+    if annual_enrollment is None:
+        annual_enrollment = next(
+            (item for item in annual_enrollments if item.status == AnnualEnrollment.Status.ACTIVE),
+            annual_enrollments[0] if annual_enrollments else None,
+        )
+    annual_results = annual_result(annual_enrollment) if annual_enrollment else None
     return render(
         request,
         'school/my_dashboard.html',
@@ -168,6 +188,9 @@ def my_dashboard(request):
             'semester_panels': semester_panels,
             'semester_panel_map': semester_panel_map,
             'active_school_year': active_school_year,
+            'annual_enrollment': annual_enrollment,
+            'annual_enrollments': annual_enrollments,
+            'annual_results': annual_results,
             'calendar_events': calendar_events_for_user(request.user).order_by('event_date', 'title')[:12],
         },
     )
@@ -207,6 +230,7 @@ def my_class_detail(request, enrollment_pk):
         pk=enrollment_pk,
         student=student,
     )
+
     section = enrollment.section
     assignments = section.assignments.select_related('term', 'assessment_type').order_by(
         'assessment_type__sort_order',
@@ -243,6 +267,68 @@ def my_class_detail(request, enrollment_pk):
         },
     )
 
+
+@login_required
+def teacher_assessments(request):
+    """Enter marks only for class subjects assigned to the signed-in teacher."""
+    if request.user.is_student_user:
+        return redirect('school:my_dashboard')
+    offerings = ClassSubject.objects.select_related('academic_class', 'subject', 'teacher__user')
+    if not request.user.is_school_admin:
+        try:
+            offerings = offerings.filter(teacher=request.user.teacher_profile)
+        except Exception:
+            offerings = offerings.none()
+    selected_offering = offerings.filter(pk=request.GET.get('class_subject') or request.POST.get('class_subject')).first()
+    terms = AcademicTerm.objects.none()
+    selected_term = None
+    if selected_offering:
+        terms = AcademicTerm.objects.filter(school_year=selected_offering.academic_class.school_year).order_by('sort_order', 'starts_on')
+        selected_term = terms.filter(pk=request.GET.get('term') or request.POST.get('term')).first()
+    rules = AssessmentRule.objects.filter(class_subject=selected_offering, term=selected_term).select_related('assessment_type') if selected_offering and selected_term else AssessmentRule.objects.none()
+    enrollments = AnnualEnrollment.objects.filter(
+        academic_class=selected_offering.academic_class,
+        status=AnnualEnrollment.Status.ACTIVE,
+    ).select_related('student').order_by('student__last_name', 'student__first_name') if selected_offering else AnnualEnrollment.objects.none()
+    if request.method == 'POST' and selected_offering and selected_term:
+        for enrollment in enrollments:
+            for rule in rules:
+                raw = request.POST.get(f'mark_{enrollment.pk}_{rule.pk}', '').strip()
+                mark, _ = AssessmentMark.objects.get_or_create(enrollment=enrollment, assessment_rule=rule)
+                mark.points = raw or None
+                try:
+                    mark.full_clean()
+                    mark.save()
+                except (ValidationError, ValueError):
+                    messages.error(request, f'Invalid mark for {enrollment.student} · {rule.assessment_type}.')
+                    return redirect(f"{request.path}?class_subject={selected_offering.pk}&term={selected_term.pk}")
+        messages.success(request, 'Assessment marks saved.')
+        return redirect(f"{request.path}?class_subject={selected_offering.pk}&term={selected_term.pk}")
+    marks = {
+        (mark.enrollment_id, mark.assessment_rule_id): mark.points
+        for mark in AssessmentMark.objects.filter(enrollment__in=enrollments, assessment_rule__in=rules)
+    }
+    class_performance = []
+    for rule in rules:
+        values = [value for (enrollment_id, rule_id), value in marks.items() if rule_id == rule.pk and value is not None]
+        class_performance.append({
+            'rule': rule,
+            'average': (sum(values, 0) / len(values)) if values else None,
+            'marked_count': len(values),
+            'student_count': len(enrollments),
+        })
+    mark_rows = [
+        {'enrollment': enrollment, 'cells': [
+            {'rule': rule, 'value': marks.get((enrollment.pk, rule.pk))} for rule in rules
+        ]}
+        for enrollment in enrollments
+    ]
+    return render(request, 'school/teacher_assessments.html', {
+        'offerings': offerings, 'selected_offering': selected_offering,
+        'terms': terms, 'selected_term': selected_term, 'rules': rules,
+        'enrollments': enrollments, 'mark_rows': mark_rows,
+        'class_performance': class_performance,
+    })
 
 @login_required
 def my_schedule(request):
