@@ -768,3 +768,95 @@ class StudentTaskNotification(models.Model):
 
     def __str__(self):
         return f'{self.get_kind_display()}: {self.task.title} · {self.enrollment.student}'
+
+
+class AttendanceSession(models.Model):
+    class_subject = models.ForeignKey(ClassSubject, on_delete=models.PROTECT, related_name='attendance_sessions')
+    term = models.ForeignKey(AcademicTerm, on_delete=models.PROTECT, related_name='attendance_sessions')
+    session_date = models.DateField()
+    period = models.PositiveSmallIntegerField(default=1, validators=[MinValueValidator(1), MaxValueValidator(12)])
+    recorded_by = models.ForeignKey(User, on_delete=models.PROTECT, related_name='attendance_sessions_recorded')
+    finalized = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-session_date', 'period']
+        constraints = [models.UniqueConstraint(fields=['class_subject', 'session_date', 'period'], name='unique_subject_class_session_day_period')]
+
+    def clean(self):
+        if self.class_subject_id and self.term_id and self.class_subject.academic_class.school_year != self.term.school_year:
+            raise ValidationError({'term': 'The semester must belong to the class academic year.'})
+        if self.term_id and self.session_date and not (self.term.starts_on <= self.session_date <= self.term.ends_on):
+            raise ValidationError({'session_date': 'The date must fall within the selected semester.'})
+
+    def __str__(self):
+        return f'{self.class_subject} · {self.session_date}' + (f' · Period {self.period}' if self.period else '')
+
+
+class AnnualAttendanceRecord(models.Model):
+    class Status(models.TextChoices):
+        PRESENT = 'P', 'Present'
+        ABSENT = 'A', 'Absent'
+        LATE = 'L', 'Late'
+        EXCUSED = 'E', 'Excused'
+
+    class Reason(models.TextChoices):
+        SICK = 'sick', 'Sick'
+        FAMILY = 'family', 'Family emergency'
+        PERSONAL = 'personal', 'Personal reasons'
+        TRANSPORT = 'transport', 'Transportation problems'
+        OTHER = 'other', 'Other'
+
+    session = models.ForeignKey(AttendanceSession, on_delete=models.PROTECT, related_name='records')
+    enrollment = models.ForeignKey(AnnualEnrollment, on_delete=models.PROTECT, related_name='attendance_records')
+    status = models.CharField(max_length=1, choices=Status.choices, default=Status.PRESENT)
+    reason = models.CharField(max_length=20, choices=Reason.choices, blank=True)
+    custom_reason = models.CharField(max_length=200, blank=True)
+    notes = models.CharField(max_length=500, blank=True)
+    recorded_by = models.ForeignKey(User, on_delete=models.PROTECT, related_name='annual_attendance_recorded')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-session__session_date', 'enrollment__student__last_name']
+        constraints = [models.UniqueConstraint(fields=['session', 'enrollment'], name='unique_attendance_per_enrollment_session')]
+
+    def clean(self):
+        if self.session_id and self.enrollment_id and self.session.class_subject.academic_class_id != self.enrollment.academic_class_id:
+            raise ValidationError('The student must be enrolled in the session’s academic class.')
+
+    @property
+    def reason_display(self):
+        return self.custom_reason or self.get_reason_display() or 'Reason not provided'
+
+
+class AttendanceCorrection(models.Model):
+    attendance = models.ForeignKey(AnnualAttendanceRecord, on_delete=models.PROTECT, related_name='corrections')
+    old_status = models.CharField(max_length=1, choices=AnnualAttendanceRecord.Status.choices)
+    old_reason = models.CharField(max_length=20, blank=True)
+    old_custom_reason = models.CharField(max_length=200, blank=True)
+    old_notes = models.CharField(max_length=500, blank=True)
+    corrected_by = models.ForeignKey(User, on_delete=models.PROTECT, related_name='attendance_corrections')
+    corrected_at = models.DateTimeField(auto_now_add=True)
+
+
+class AttendancePolicy(models.Model):
+    school_year = models.CharField(max_length=32, unique=True)
+    exclude_excused = models.BooleanField(default=True)
+    exclude_late = models.BooleanField(default=False)
+
+    def __str__(self):
+        return f'Attendance policy ({self.school_year})'
+
+
+class AttendanceAlert(models.Model):
+    class Kind(models.TextChoices):
+        ABSENT = 'absent', 'Marked absent'
+        LATE = 'late', 'Marked late'
+        CORRECTED = 'corrected', 'Attendance corrected'
+
+    attendance = models.ForeignKey(AnnualAttendanceRecord, on_delete=models.CASCADE, related_name='alerts')
+    student = models.ForeignKey(Student, on_delete=models.CASCADE, related_name='attendance_alerts')
+    kind = models.CharField(max_length=16, choices=Kind.choices)
+    created_at = models.DateTimeField(auto_now_add=True)
+    read = models.BooleanField(default=False)

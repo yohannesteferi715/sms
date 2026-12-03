@@ -9,6 +9,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from school.annual_results import annual_result
 from school.models import (
     AcademicClass,
+    AnnualAttendanceRecord,
     AcademicTerm,
     AnnualLearningTask,
     AnnualEnrollment,
@@ -17,6 +18,8 @@ from school.models import (
     AssessmentType,
     ClassSubject,
     PromotionRule,
+    AttendanceCorrection,
+    AttendanceSession,
     LearningTaskSubmission,
     StudentTaskNotification,
     Student,
@@ -191,4 +194,41 @@ class AnnualAcademicStructureTests(TestCase):
         self.assertEqual(self.client.get(reverse('school:submission_download', kwargs={'pk': submission.pk})).status_code, 404)
         self.client.force_login(self.student_user)
         self.assertEqual(self.client.get(reverse('school:submission_download', kwargs={'pk': submission.pk})).status_code, 200)
+
+    def test_teacher_takes_session_attendance_and_corrections_are_audited(self):
+        self.client.force_login(self.teacher_user)
+        url = reverse('school:teacher_annual_attendance')
+        params = {'class_subject': self.offering.pk, 'term': self.term1.pk, 'date': '2026-01-10', 'period': 2}
+        response = self.client.post(url, {**params, f'status_{self.enrollment.pk}': 'A', f'reason_{self.enrollment.pk}': 'sick'})
+        self.assertEqual(response.status_code, 302)
+        session = AttendanceSession.objects.get(class_subject=self.offering, session_date=date(2026,1,10), period=2)
+        record = AnnualAttendanceRecord.objects.get(session=session, enrollment=self.enrollment)
+        self.assertEqual(record.status, 'A')
+        response = self.client.post(url, {**params, f'status_{self.enrollment.pk}': 'L'})
+        record.refresh_from_db()
+        self.assertEqual(record.status, 'L')
+        self.assertEqual(AttendanceCorrection.objects.filter(attendance=record).count(), 1)
+
+    def test_teacher_attendance_scope_excludes_unassigned_subject(self):
+        other_user = User.objects.create_user(username='attendance_other', password='pass')
+        other_teacher = TeacherProfile.objects.create(user=other_user, employee_id='T-ATT-OTHER')
+        other_subject = Subject.objects.create(code='SCI8', name='Science')
+        other_offering = ClassSubject.objects.create(academic_class=self.academic_class, subject=other_subject, teacher=other_teacher)
+        self.client.force_login(self.teacher_user)
+        response = self.client.get(reverse('school:teacher_annual_attendance'), {'class_subject': other_offering.pk})
+        self.assertIsNone(response.context['offering'])
+
+    def test_student_attendance_is_private_and_admin_analytics_exports(self):
+        session = AttendanceSession.objects.create(class_subject=self.offering, term=self.term1, session_date=date(2026,1,10), period=1, recorded_by=self.teacher_user)
+        AnnualAttendanceRecord.objects.create(session=session, enrollment=self.enrollment, status='A', reason='sick', recorded_by=self.teacher_user)
+        self.client.force_login(self.student_user)
+        response = self.client.get(reverse('school:student_annual_attendance'))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Sick')
+        admin_user = User.objects.create_user(username='attendance_admin', password='pass', role=User.Role.ADMIN)
+        self.client.force_login(admin_user)
+        dashboard = reverse('analytics:attendance_dashboard')
+        self.assertEqual(self.client.get(dashboard).status_code, 200)
+        self.assertEqual(self.client.get(dashboard, {'export': 'xlsx'}).status_code, 200)
+        self.assertEqual(self.client.get(dashboard, {'export': 'pdf'}).status_code, 200)
 

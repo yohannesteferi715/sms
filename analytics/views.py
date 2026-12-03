@@ -115,3 +115,10 @@ def admin_dashboard(request):
             'csv_export_query': csv_params.urlencode(),
         },
     )
+
+
+@login_required
+def annual_attendance_dashboard(request):
+    from school.views.annual_attendance import admin_attendance_analytics
+
+    return admin_attendance_analytics(request)

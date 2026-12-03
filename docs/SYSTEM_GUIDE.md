@@ -218,6 +218,8 @@ For the annual Grade 1–12 assessment structure, use **Assessment marks** (`/as
 
 For annual-class homework and assignments, use **Assignments & Homework** (`/teaching/tasks/`). Choose one of your assigned class subjects, set the academic year through that class, topic, textbook pages, date, optional deadline and semester, and optionally link an assessment rule. Publish when ready. Tasks with an assessment rule feed their graded submission into the corresponding semester assessment mark; other tasks remain coursework only. Open **Submissions** to review work and enter marks and feedback.
 
+For annual class-session attendance, use **Class attendance** (`/teaching/attendance/`). Select an assigned class subject, semester, date, and period; mark the roster and optionally record an absence reason and notes. Corrections retain the previous values in the audit history. Administrators use **Attendance analytics** (`/analytics/attendance/`) for school filters, charts, corrections, policy settings, and Excel/PDF exports. Students use **My Attendance** (`/my/attendance/`) to review their own records and charts.
+
 ---
 
 ## 9. Student portal

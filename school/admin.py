@@ -6,6 +6,11 @@ from .models import (
     AcademicTerm,
     AnnualLearningTask,
     AnnualEnrollment,
+    AnnualAttendanceRecord,
+    AttendanceAlert,
+    AttendanceCorrection,
+    AttendancePolicy,
+    AttendanceSession,
     Announcement,
     AssessmentType,
     AssessmentMark,
@@ -178,6 +183,34 @@ class LearningTaskSubmissionAdmin(admin.ModelAdmin):
 class StudentTaskNotificationAdmin(admin.ModelAdmin):
     list_display = ('enrollment', 'task', 'kind', 'created_at', 'read')
     list_filter = ('kind', 'read')
+
+
+@admin.register(AttendanceSession)
+class AttendanceSessionAdmin(admin.ModelAdmin):
+    list_display = ('class_subject', 'session_date', 'period', 'term', 'finalized', 'recorded_by')
+    list_filter = ('term__school_year', 'term', 'finalized')
+
+
+@admin.register(AnnualAttendanceRecord)
+class AnnualAttendanceRecordAdmin(admin.ModelAdmin):
+    list_display = ('enrollment', 'session', 'status', 'reason', 'custom_reason')
+    list_filter = ('status', 'reason', 'session__term')
+
+    def save_model(self, request, obj, form, change):
+        if change:
+            old = AnnualAttendanceRecord.objects.get(pk=obj.pk)
+            if (old.status, old.reason, old.custom_reason, old.notes) != (obj.status, obj.reason, obj.custom_reason, obj.notes):
+                AttendanceCorrection.objects.create(
+                    attendance=obj, old_status=old.status, old_reason=old.reason,
+                    old_custom_reason=old.custom_reason, old_notes=old.notes, corrected_by=request.user,
+                )
+                AttendanceAlert.objects.create(attendance=obj, student=obj.enrollment.student, kind=AttendanceAlert.Kind.CORRECTED)
+        super().save_model(request, obj, form, change)
+
+
+admin.site.register(AttendanceCorrection)
+admin.site.register(AttendancePolicy)
+admin.site.register(AttendanceAlert)
 
 
 @admin.register(Assignment)

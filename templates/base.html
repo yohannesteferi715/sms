@@ -52,6 +52,7 @@
             </a>
             <a href="{% url 'school:student_assignments' %}" class="rh-student-sidebar-link">Assignments</a>
             <a href="{% url 'school:student_homework' %}" class="rh-student-sidebar-link">Homework</a>
+            <a href="{% url 'school:student_annual_attendance' %}" class="rh-student-sidebar-link">My Attendance</a>
             <a href="{% url 'school:student_results' %}" class="rh-student-sidebar-link">Academic Results</a>
             <a href="{% url 'school:student_history' %}" class="rh-student-sidebar-link">Academic History</a>
             <a href="{% url 'school:my_dashboard' %}#my-classes-section" class="{% if url_name == 'my_class_detail' %}rh-student-sidebar-link-active{% else %}rh-student-sidebar-link{% endif %}">
@@ -102,6 +103,7 @@
                 <span>Assessment marks</span>
             </a>
             <a href="{% url 'school:teacher_task_list' %}" class="rh-sidebar-link">Assignments &amp; Homework</a>
+            <a href="{% url 'school:teacher_annual_attendance' %}" class="rh-sidebar-link">Class attendance</a>
             <a href="{% url 'school:subject_list' %}" class="{% if 'subject_' in url_name %}rh-sidebar-link-active{% else %}rh-sidebar-link{% endif %}">
                 <svg class="h-4 w-4 shrink-0 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h10"/></svg>
                 <span>Subjects</span>
@@ -117,6 +119,7 @@
                 <svg class="h-4 w-4 shrink-0 text-violet-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M4 19V5m0 14h16M8 15v-4m4 4V8m4 7v-2m4 2V6"/></svg>
                 <span>Analytics</span>
             </a>
+            <a href="{% url 'analytics:attendance_dashboard' %}" class="rh-sidebar-link">Attendance analytics</a>
             <a href="{% url 'school:student_list' %}" class="{% if 'student_' in url_name and 'student_group' not in url_name %}rh-sidebar-link-active{% else %}rh-sidebar-link{% endif %}">
                 <svg class="h-4 w-4 shrink-0 text-sky-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 0 0-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 0 1 5.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 0 1 9.288 0M15 7a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/></svg>
                 <span>Students</span>
