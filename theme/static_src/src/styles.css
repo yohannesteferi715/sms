@@ -249,7 +249,7 @@
   .rh-login-bg {
     background-color: #0b1b35;
     background-image:
-      linear-gradient(90deg, rgb(5 18 43 / 0.86) 0%, rgb(8 25 54 / 0.72) 44%, rgb(8 22 47 / 0.48) 100%),
+      linear-gradient(90deg, rgb(5 18 43 / 0.38) 0%, rgb(8 25 54 / 0.20) 48%, rgb(8 22 47 / 0.28) 100%),
       url('/static/images/login-courtyard.png');
     background-position: center;
     background-repeat: no-repeat;
