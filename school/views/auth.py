@@ -11,6 +11,7 @@ from django.urls import reverse_lazy
 
 from ..forms import AdminSetPasswordForm, SchoolLoginForm, SchoolPasswordChangeForm
 from ..models import User
+from .access import safe_next_url
 
 
 def school_login(request):
@@ -18,14 +19,19 @@ def school_login(request):
         if request.user.is_student_user:
             return redirect('school:my_dashboard')
         return redirect('school:dashboard')
+    next_url = safe_next_url(request, request.POST.get('next') or request.GET.get('next'))
     form = SchoolLoginForm(request, data=request.POST or None)
     if request.method == 'POST' and form.is_valid():
         user = form.get_user()
         login(request, user)
         if user.is_student_user:
+            if next_url.startswith('/my/'):
+                return redirect(next_url)
             return redirect('school:my_dashboard')
+        if next_url:
+            return redirect(next_url)
         return redirect('school:dashboard')
-    return render(request, 'school/login.html', {'form': form})
+    return render(request, 'school/login.html', {'form': form, 'next': next_url})
 
 
 @login_required
@@ -40,15 +46,15 @@ def admin_set_password(request, user_pk):
         messages.info(request, 'Use Password in the menu to change your own account.')
         return redirect('school:password_change')
 
-    next_path = request.GET.get('next') or ''
+    next_path = safe_next_url(request, request.POST.get('next') or request.GET.get('next'))
     if request.method == 'POST':
         form = AdminSetPasswordForm(request.POST)
-        next_path = request.POST.get('next') or next_path
+        form.target_user = target
         if form.is_valid():
             target.set_password(form.cleaned_data['password1'])
             target.save(update_fields=['password'])
             messages.success(request, f'New password saved for {target.username}.')
-            if next_path.startswith('/') and not next_path.startswith('//'):
+            if next_path:
                 return redirect(next_path)
             return redirect('school:dashboard')
     else:

@@ -2,6 +2,7 @@
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.db import transaction
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.generic import DetailView, ListView
@@ -36,21 +37,22 @@ def teacher_create(request):
         uform = TeacherUserForm(request.POST)
         if uform.is_valid():
             d = uform.cleaned_data
-            user = User.objects.create_user(
-                username=d['username'],
-                password=d['password1'],
-                email=d.get('email') or '',
-                first_name=d['first_name'],
-                last_name=d['last_name'],
-                role=User.Role.TEACHER,
-                is_staff=False,
-            )
-            TeacherProfile.objects.create(
-                user=user,
-                employee_id=d['employee_id'],
-                phone=d.get('phone', ''),
-                department=d.get('department', ''),
-            )
+            with transaction.atomic():
+                user = User.objects.create_user(
+                    username=d['username'],
+                    password=d['password1'],
+                    email=d.get('email') or '',
+                    first_name=d['first_name'],
+                    last_name=d['last_name'],
+                    role=User.Role.TEACHER,
+                    is_staff=False,
+                )
+                TeacherProfile.objects.create(
+                    user=user,
+                    employee_id=d['employee_id'],
+                    phone=d.get('phone', ''),
+                    department=d.get('department', ''),
+                )
             messages.success(request, 'Teacher account created.')
             return redirect('school:teacher_list')
     else:
@@ -67,8 +69,9 @@ def teacher_edit(request, pk):
         uform = TeacherUserUpdateForm(request.POST, instance=profile.user)
         pform = TeacherProfileForm(request.POST, instance=profile)
         if uform.is_valid() and pform.is_valid():
-            uform.save()
-            pform.save()
+            with transaction.atomic():
+                uform.save()
+                pform.save()
             messages.success(request, 'Teacher updated.')
             return redirect('school:teacher_detail', pk=profile.pk)
     else:

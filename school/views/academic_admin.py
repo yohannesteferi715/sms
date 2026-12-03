@@ -1,13 +1,25 @@
 """Academic terms and student groups (administrators)."""
 
 from django.contrib import messages
-from django.db.models import Count
+from django.db.models import Count, ProtectedError
+from django.shortcuts import redirect
 from django.urls import reverse_lazy
 from django.views.generic import CreateView, DeleteView, DetailView, ListView, UpdateView
 
 from ..forms import AcademicTermForm, AssessmentTypeForm, StudentGroupForm, StudentGroupTypeForm
 from ..models import AcademicTerm, AssessmentType, StudentGroup, StudentGroupType
 from .mixins import AdminMixin
+
+
+class _ProtectedDeleteMixin:
+    protected_error_message = 'Cannot delete this item because other records still reference it.'
+
+    def form_valid(self, form):
+        try:
+            return super().form_valid(form)
+        except ProtectedError:
+            messages.error(self.request, self.protected_error_message)
+            return redirect(self.get_success_url())
 
 
 class AcademicTermListView(AdminMixin, ListView):
@@ -56,10 +68,11 @@ class AssessmentTypeUpdateView(AdminMixin, UpdateView):
     success_url = reverse_lazy('school:assessment_type_list')
 
 
-class AssessmentTypeDeleteView(AdminMixin, DeleteView):
+class AssessmentTypeDeleteView(AdminMixin, _ProtectedDeleteMixin, DeleteView):
     model = AssessmentType
     template_name = 'school/assessment_type_confirm_delete.html'
     success_url = reverse_lazy('school:assessment_type_list')
+    protected_error_message = 'Cannot delete this assessment type because assignments still use it.'
 
 
 class StudentGroupTypeListView(AdminMixin, ListView):
@@ -82,10 +95,11 @@ class StudentGroupTypeUpdateView(AdminMixin, UpdateView):
     success_url = reverse_lazy('school:student_group_type_list')
 
 
-class StudentGroupTypeDeleteView(AdminMixin, DeleteView):
+class StudentGroupTypeDeleteView(AdminMixin, _ProtectedDeleteMixin, DeleteView):
     model = StudentGroupType
     template_name = 'school/student_group_type_confirm_delete.html'
     success_url = reverse_lazy('school:student_group_type_list')
+    protected_error_message = 'Cannot delete this group type because student groups still use it.'
 
 
 class StudentGroupListView(AdminMixin, ListView):

@@ -1,8 +1,8 @@
 """Student-facing portal pages."""
 
 from django.contrib import messages
-from django.contrib.auth import logout
 from django.contrib.auth.decorators import login_required
+from django.db import transaction
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -16,24 +16,20 @@ from ..models import (
     Grade,
     GradeFeedbackNotification,
 )
-from .access import calendar_events_for_user, get_portal_student
+from .access import calendar_events_for_user, require_portal_student, resolve_academic_term
 
 
 @login_required
 def my_dashboard(request):
-    student = get_portal_student(request.user)
-    if student is None:
-        if request.user.is_student_user:
-            logout(request)
-            messages.error(
-                request,
-                'This account is not linked to a student record. Contact the school office.',
-            )
-            return redirect('school:login')
-        return redirect('school:dashboard')
+    student, resp = require_portal_student(request)
+    if resp is not None:
+        return resp
     now = timezone.now()
     announcements = (
-        Announcement.objects.filter(visible_to_students=True)
+        Announcement.objects.filter(
+            visible_to_students=True,
+            visibility=Announcement.Visibility.ALL_STAFF,
+        )
         .filter(Q(expires_at__isnull=True) | Q(expires_at__gt=now))
         .select_related('author')[:10]
     )
@@ -46,7 +42,7 @@ def my_dashboard(request):
             points__isnull=False,
             assignment__grades_published=True,
         )
-        .select_related('assignment', 'enrollment__section')
+        .select_related('assignment', 'enrollment__section', 'enrollment__section__subject')
         .order_by('-updated_at')[:15]
     )
     return render(
@@ -64,13 +60,10 @@ def my_dashboard(request):
 
 @login_required
 def my_transcript(request):
-    student = get_portal_student(request.user)
-    if student is None:
-        return redirect('school:dashboard')
-    term = None
-    raw_term = request.GET.get('term')
-    if raw_term:
-        term = AcademicTerm.objects.filter(pk=raw_term).first()
+    student, resp = require_portal_student(request)
+    if resp is not None:
+        return resp
+    term = resolve_academic_term(request.GET.get('term'))
     summaries, overall = student_transcript(student, term=term, student_view=True)
     return render(
         request,
@@ -90,9 +83,9 @@ def my_transcript(request):
 
 @login_required
 def my_class_detail(request, enrollment_pk):
-    student = get_portal_student(request.user)
-    if student is None:
-        return redirect('school:dashboard')
+    student, resp = require_portal_student(request)
+    if resp is not None:
+        return resp
     enrollment = get_object_or_404(
         Enrollment.objects.select_related('section', 'section__subject', 'section__teacher__user'),
         pk=enrollment_pk,
@@ -137,16 +130,9 @@ def my_class_detail(request, enrollment_pk):
 
 @login_required
 def my_schedule(request):
-    student = get_portal_student(request.user)
-    if student is None:
-        if request.user.is_student_user:
-            logout(request)
-            messages.error(
-                request,
-                'This account is not linked to a student record. Contact the school office.',
-            )
-            return redirect('school:login')
-        return redirect('school:dashboard')
+    student, resp = require_portal_student(request)
+    if resp is not None:
+        return resp
     enrollments = list(
         student.enrollments.select_related('section', 'section__subject', 'section__teacher__user')
     )
@@ -166,9 +152,9 @@ def my_grade_response(request, grade_pk):
     """Student accepts or rejects a published mark; optional comment notifies the teacher."""
     if request.method != 'POST':
         return redirect('school:my_dashboard')
-    student = get_portal_student(request.user)
-    if student is None:
-        return redirect('school:dashboard')
+    student, resp = require_portal_student(request)
+    if resp is not None:
+        return resp
     grade = get_object_or_404(
         Grade.objects.select_related(
             'enrollment',
@@ -187,43 +173,48 @@ def my_grade_response(request, grade_pk):
     teacher_user = grade.enrollment.section.teacher.user
     en_pk = grade.enrollment.pk
     if action == 'accept':
-        grade.student_acknowledgment = Grade.StudentAcknowledgment.ACCEPTED
-        grade.student_comment_to_teacher = msg
-        grade.responded_at = timezone.now()
-        grade.save(
-            update_fields=[
-                'student_acknowledgment',
-                'student_comment_to_teacher',
-                'responded_at',
-                'updated_at',
-            ]
-        )
-        if msg:
+        with transaction.atomic():
+            grade.student_acknowledgment = Grade.StudentAcknowledgment.ACCEPTED
+            grade.student_comment_to_teacher = msg
+            grade.responded_at = timezone.now()
+            grade.save(
+                update_fields=[
+                    'student_acknowledgment',
+                    'student_comment_to_teacher',
+                    'responded_at',
+                    'updated_at',
+                ]
+            )
+            GradeFeedbackNotification.objects.filter(
+                grade=grade, is_rejection=True, read=False
+            ).update(read=True)
+            if msg:
+                GradeFeedbackNotification.objects.create(
+                    recipient=teacher_user,
+                    grade=grade,
+                    is_rejection=False,
+                    student_message=msg,
+                )
+        messages.success(request, 'You accepted this mark.')
+    elif action == 'reject':
+        with transaction.atomic():
+            grade.student_acknowledgment = Grade.StudentAcknowledgment.REJECTED
+            grade.student_comment_to_teacher = msg
+            grade.responded_at = timezone.now()
+            grade.save(
+                update_fields=[
+                    'student_acknowledgment',
+                    'student_comment_to_teacher',
+                    'responded_at',
+                    'updated_at',
+                ]
+            )
             GradeFeedbackNotification.objects.create(
                 recipient=teacher_user,
                 grade=grade,
-                is_rejection=False,
+                is_rejection=True,
                 student_message=msg,
             )
-        messages.success(request, 'You accepted this mark.')
-    elif action == 'reject':
-        grade.student_acknowledgment = Grade.StudentAcknowledgment.REJECTED
-        grade.student_comment_to_teacher = msg
-        grade.responded_at = timezone.now()
-        grade.save(
-            update_fields=[
-                'student_acknowledgment',
-                'student_comment_to_teacher',
-                'responded_at',
-                'updated_at',
-            ]
-        )
-        GradeFeedbackNotification.objects.create(
-            recipient=teacher_user,
-            grade=grade,
-            is_rejection=True,
-            student_message=msg,
-        )
         messages.success(request, 'Your teacher has been notified about this concern.')
     else:
         messages.error(request, 'Choose accept or reject.')

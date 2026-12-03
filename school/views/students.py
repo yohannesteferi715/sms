@@ -5,7 +5,7 @@ import csv
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import ProtectedError, Q
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
@@ -14,8 +14,19 @@ from django.views.generic import CreateView, DeleteView, DetailView, ListView, U
 from ..academic import student_transcript
 from ..forms import StudentAdminCreateForm, StudentForm, StudentPortalAccountForm
 from ..models import AcademicTerm, Student, User
-from .access import ensure_staff_not_student
+from .access import ensure_staff_not_student, resolve_academic_term
 from .mixins import AdminMixin
+
+
+def _delete_student_portal_user(user_obj):
+    """Delete a student-only portal User safely without failing on ProtectedError."""
+    if not user_obj or not user_obj.is_student_user or user_obj.is_superuser or user_obj.is_staff:
+        return False
+    try:
+        user_obj.delete()
+        return True
+    except ProtectedError:
+        return False
 
 
 @login_required
@@ -25,10 +36,11 @@ def student_portal_setup(request, pk):
     student = get_object_or_404(Student, pk=pk)
     if request.method == 'POST' and request.POST.get('action') == 'disable_portal':
         if student.user_id:
-            user_obj = student.user
-            student.user = None
-            student.save(update_fields=['user'])
-            user_obj.delete()
+            with transaction.atomic():
+                user_obj = student.user
+                student.user = None
+                student.save(update_fields=['user'])
+                _delete_student_portal_user(user_obj)
             messages.success(request, 'Student portal access removed.')
         return redirect('school:student_detail', pk=pk)
     if student.user_id:
@@ -113,10 +125,7 @@ class StudentTranscriptView(AdminMixin, DetailView):
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
-        term = None
-        term_pk = self.request.GET.get('term')
-        if term_pk:
-            term = get_object_or_404(AcademicTerm, pk=term_pk)
+        term = resolve_academic_term(self.request.GET.get('term'))
         summaries, overall = student_transcript(self.object, term=term, student_view=False)
         ctx['course_summaries'] = summaries
         ctx['overall_avg'] = overall
@@ -160,11 +169,29 @@ class StudentUpdateView(AdminMixin, UpdateView):
     template_name = 'school/student_form.html'
     success_url = reverse_lazy('school:student_list')
 
+    def form_valid(self, form):
+        with transaction.atomic():
+            response = super().form_valid(form)
+            if self.object.user_id:
+                u = self.object.user
+                u.first_name = self.object.first_name
+                u.last_name = self.object.last_name
+                u.email = self.object.email or ''
+                u.save(update_fields=['first_name', 'last_name', 'email'])
+            return response
+
 
 class StudentDeleteView(AdminMixin, DeleteView):
     model = Student
     template_name = 'school/student_confirm_delete.html'
     success_url = reverse_lazy('school:student_list')
+
+    def form_valid(self, form):
+        with transaction.atomic():
+            portal_user = self.object.user
+            response = super().form_valid(form)
+            _delete_student_portal_user(portal_user)
+            return response
 
 
 @login_required

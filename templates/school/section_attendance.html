@@ -25,7 +25,7 @@
         <button type="submit" name="mark_all" value="P" class="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100">Mark all present</button>
         <button type="submit" name="mark_all" value="A" class="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100">Mark all absent</button>
         <button type="submit" name="mark_all" value="T" class="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100">Mark all tardy</button>
-        <span class="self-center text-xs text-slate-500">for {{ attendance_date }} (does not save notes)</span>
+        <span class="self-center text-xs text-slate-500">for {{ attendance_date }} (preserves existing notes)</span>
     </div>
     {% endif %}
     <table class="min-w-full text-left text-sm">

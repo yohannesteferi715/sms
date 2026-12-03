@@ -1,5 +1,6 @@
 """Grade summaries, transcript, and at-risk helpers."""
 
+from datetime import date
 from decimal import Decimal
 
 from .models import Grade
@@ -17,6 +18,7 @@ def enrollment_course_summary(enrollment, term=None, student_view=False):
     if term is not None:
         qs = qs.filter(assignment__term=term)
     rows = []
+    graded_count = 0
     total_earned = Decimal('0')
     total_max = Decimal('0')
     for g in qs.order_by('assignment__due_date', 'assignment__title'):
@@ -35,6 +37,7 @@ def enrollment_course_summary(enrollment, term=None, student_view=False):
                 }
             )
             continue
+        graded_count += 1
         total_earned += g.points
         total_max += mp
         pct = float(g.points / mp * 100)
@@ -51,7 +54,7 @@ def enrollment_course_summary(enrollment, term=None, student_view=False):
         'enrollment': enrollment,
         'rows': rows,
         'course_pct': course_pct,
-        'graded_count': len(rows),
+        'graded_count': graded_count,
     }
 
 
@@ -87,6 +90,7 @@ def attendance_rate_for_sections(section_queryset, since_date):
     recs = AttendanceRecord.objects.filter(
         enrollment__section__in=section_queryset,
         date__gte=since_date,
+        date__lte=date.today(),
     )
     total = recs.count()
     if not total:

@@ -7,6 +7,8 @@ from io import BytesIO
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.core.exceptions import ValidationError
+from django.db import transaction
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -44,6 +46,45 @@ def _excel_col_map(header_row):
     return out
 
 
+def _parse_grade_points(raw):
+    """Parse and validate numeric grade points against Grade.points constraints."""
+    try:
+        pts = Decimal(str(raw).strip())
+    except InvalidOperation as exc:
+        raise ValidationError('Enter a valid number.') from exc
+    if not pts.is_finite():
+        raise ValidationError('Points must be a finite number.')
+    if pts < 0:
+        raise ValidationError('Points cannot be negative.')
+    return Grade._meta.get_field('points').clean(pts, None)
+
+
+def _grade_defaults_if_changed(old, pts, comment_slice):
+    """Return update defaults, resetting student acknowledgment when score/comment changes."""
+    defaults = {'points': pts, 'comment': comment_slice}
+    if old:
+        oc = old.comment or ''
+        if old.points != pts or oc != comment_slice:
+            defaults['student_acknowledgment'] = Grade.StudentAcknowledgment.PENDING
+            defaults['student_comment_to_teacher'] = ''
+            defaults['responded_at'] = None
+    return defaults
+
+
+def _save_grade_entry(enrollment, assignment, old, pts, comment):
+    """Create or update a Grade row and clear stale notifications if reset to pending."""
+    comment_slice = (comment or '')[:500]
+    defaults = _grade_defaults_if_changed(old, pts, comment_slice)
+    grade, _ = Grade.objects.update_or_create(
+        enrollment=enrollment,
+        assignment=assignment,
+        defaults=defaults,
+    )
+    if old and defaults.get('student_acknowledgment') == Grade.StudentAcknowledgment.PENDING:
+        GradeFeedbackNotification.objects.filter(grade=grade, read=False).update(read=True)
+    return grade
+
+
 def _import_grades_from_excel(uploaded, assignment, enrollments):
     """Parse .xlsx; return (updated_count, errors)."""
     errors = []
@@ -51,8 +92,13 @@ def _import_grades_from_excel(uploaded, assignment, enrollments):
         wb = load_workbook(BytesIO(uploaded.read()), read_only=True, data_only=True)
     except Exception as exc:  # noqa: BLE001
         return 0, [f'Could not read Excel file: {exc}']
-    ws = wb.active
-    rows = list(ws.iter_rows(values_only=True))
+
+    try:
+        ws = wb.active
+        rows = list(ws.iter_rows(values_only=True))
+    finally:
+        wb.close()
+
     if not rows:
         return 0, ['The spreadsheet is empty.']
     col = _excel_col_map(rows[0])
@@ -70,6 +116,10 @@ def _import_grades_from_excel(uploaded, assignment, enrollments):
         return r[i]
 
     by_sid = {e.student.student_id.strip().upper(): e for e in enrollments}
+    existing_by_en = {
+        g.enrollment_id: g
+        for g in Grade.objects.filter(assignment=assignment, enrollment__in=[e.pk for e in enrollments])
+    }
     updated = 0
     for row in rows[1:]:
         if row is None or all(c is None or str(c).strip() == '' for c in row):
@@ -85,42 +135,25 @@ def _import_grades_from_excel(uploaded, assignment, enrollments):
         raw_pts = cell(row, pts_i)
         if raw_pts is None or str(raw_pts).strip() == '':
             Grade.objects.filter(enrollment=en, assignment=assignment).delete()
+            existing_by_en.pop(en.pk, None)
             updated += 1
             continue
         try:
-            pts = Decimal(str(raw_pts).strip())
-        except InvalidOperation:
-            errors.append(f'Invalid points for {sid}: {raw_pts}')
+            pts = _parse_grade_points(raw_pts)
+        except ValidationError as exc:
+            errors.append(f'Invalid points for {sid} ({raw_pts}): {" ".join(exc.messages)}')
             continue
-        cmt = ''
-        raw_cmt = cell(row, cmt_i) if cmt_i is not None else None
-        if raw_cmt is not None:
-            cmt = str(raw_cmt).strip()[:500]
-        old = Grade.objects.filter(enrollment=en, assignment=assignment).first()
-        defaults = {'points': pts, 'comment': cmt}
-        if old and (old.points != pts or (old.comment or '') != cmt):
-            defaults['student_acknowledgment'] = Grade.StudentAcknowledgment.PENDING
-            defaults['student_comment_to_teacher'] = ''
-            defaults['responded_at'] = None
-        Grade.objects.update_or_create(
-            enrollment=en,
-            assignment=assignment,
-            defaults=defaults,
-        )
+
+        old = existing_by_en.get(en.pk)
+        if cmt_i is not None:
+            raw_cmt = cell(row, cmt_i)
+            cmt = str(raw_cmt).strip()[:500] if raw_cmt is not None else ''
+        else:
+            cmt = (old.comment or '') if old else ''
+
+        existing_by_en[en.pk] = _save_grade_entry(en, assignment, old, pts, cmt)
         updated += 1
     return updated, errors
-
-
-def _grade_defaults_if_changed(old, pts, comment_slice):
-    """Return extra defaults when teacher edits score so student must re-acknowledge."""
-    defaults = {'points': pts, 'comment': comment_slice}
-    if old:
-        oc = old.comment or ''
-        if old.points != pts or oc != comment_slice:
-            defaults['student_acknowledgment'] = Grade.StudentAcknowledgment.PENDING
-            defaults['student_comment_to_teacher'] = ''
-            defaults['responded_at'] = None
-    return defaults
 
 
 class AssignmentUpdateView(StaffMixin, UpdateView):
@@ -155,10 +188,6 @@ def assignment_grades(request, pk):
         raise Http404()
 
     enrollments = list(section.enrollments.select_related('student'))
-    grade_map = {
-        g.enrollment_id: g
-        for g in Grade.objects.filter(assignment=assignment, enrollment__in=[e.pk for e in enrollments])
-    }
 
     if request.method == 'POST':
         if request.POST.get('excel_import'):
@@ -177,33 +206,50 @@ def assignment_grades(request, pk):
                     messages.warning(request, f'…and {len(errs) - 12} more issues.')
             return redirect('school:assignment_grades', pk=assignment.pk)
 
+        parsed_rows = []
+        row_errors = []
         for en in enrollments:
             raw = request.POST.get(f'points_{en.pk}', '').strip()
-            comment = request.POST.get(f'comment_{en.pk}', '').strip()
-            comment_slice = comment[:500]
+            comment = request.POST.get(f'comment_{en.pk}', '').strip()[:500]
             if raw == '':
-                Grade.objects.filter(enrollment=en, assignment=assignment).delete()
+                parsed_rows.append((en, None, comment))
+                continue
+            try:
+                pts = _parse_grade_points(raw)
+            except ValidationError as exc:
+                row_errors.append(f'{en.student.full_name} ({raw}): {" ".join(exc.messages)}')
             else:
-                try:
-                    pts = Decimal(raw)
-                except InvalidOperation:
-                    continue
-                old = Grade.objects.filter(enrollment=en, assignment=assignment).first()
-                defaults = _grade_defaults_if_changed(old, pts, comment_slice)
-                Grade.objects.update_or_create(
-                    enrollment=en,
-                    assignment=assignment,
-                    defaults=defaults,
-                )
-        assignment.grades_published = 'grades_published' in request.POST
-        assignment.save(update_fields=['grades_published'])
+                parsed_rows.append((en, pts, comment))
+
+        if row_errors:
+            for err in row_errors[:12]:
+                messages.error(request, err)
+            if len(row_errors) > 12:
+                messages.error(request, f'…and {len(row_errors) - 12} more invalid grade entries.')
+            return redirect('school:assignment_grades', pk=assignment.pk)
+
+        existing_by_en = {
+            g.enrollment_id: g
+            for g in Grade.objects.filter(
+                assignment=assignment, enrollment__in=[e.pk for e in enrollments]
+            )
+        }
+        with transaction.atomic():
+            for en, pts, comment in parsed_rows:
+                if pts is None:
+                    Grade.objects.filter(enrollment=en, assignment=assignment).delete()
+                else:
+                    _save_grade_entry(en, assignment, existing_by_en.get(en.pk), pts, comment)
+            assignment.grades_published = 'grades_published' in request.POST
+            assignment.save(update_fields=['grades_published'])
         messages.success(request, 'Grades saved.')
         return redirect('school:assignment_grades', pk=assignment.pk)
 
-    rows = []
-    for en in enrollments:
-        g = grade_map.get(en.pk)
-        rows.append({'enrollment': en, 'grade': g})
+    grade_map = {
+        g.enrollment_id: g
+        for g in Grade.objects.filter(assignment=assignment, enrollment__in=[e.pk for e in enrollments])
+    }
+    rows = [{'enrollment': en, 'grade': grade_map.get(en.pk)} for en in enrollments]
     return render(
         request,
         'school/assignment_grades.html',

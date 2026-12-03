@@ -67,7 +67,7 @@
             <tr class="rh-tr">
                 <td class="px-4 py-3 font-medium text-slate-900">{{ row.enrollment.student.full_name }}</td>
                 <td class="px-4 py-3">
-                    <input type="text" name="points_{{ row.enrollment.pk }}" value="{% if row.grade %}{{ row.grade.points }}{% endif %}" placeholder="—" class="rh-input w-24 py-1.5 font-mono text-sm">
+                    <input type="text" name="points_{{ row.enrollment.pk }}" value="{% if row.grade and row.grade.points is not None %}{{ row.grade.points }}{% endif %}" placeholder="—" class="rh-input w-24 py-1.5 font-mono text-sm">
                 </td>
                 <td class="px-4 py-3">
                     <input type="text" name="comment_{{ row.enrollment.pk }}" value="{% if row.grade %}{{ row.grade.comment }}{% endif %}" class="rh-input max-w-md py-1.5 text-sm">

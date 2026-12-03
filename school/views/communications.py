@@ -38,14 +38,14 @@ class AnnouncementDetailView(LoginRequiredMixin, DetailView):
         if obj.expires_at and obj.expires_at <= now:
             raise Http404()
         user = self.request.user
-        if user.is_student_user:
-            if not obj.visible_to_students:
-                raise Http404()
-            return obj
         if user.is_school_admin:
             return obj
         if obj.visibility == Announcement.Visibility.ADMIN_ONLY:
             raise Http404()
+        if user.is_student_user:
+            if not obj.visible_to_students:
+                raise Http404()
+            return obj
         return obj
 
 

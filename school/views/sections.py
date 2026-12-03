@@ -5,15 +5,15 @@ from datetime import date
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.db import IntegrityError, transaction
 from django.db.models import Count
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
 from django.views.generic import CreateView, DeleteView, DetailView, ListView, UpdateView
 
-from ..academic import section_at_risk_enrollments
 from ..forms import AssignmentForm, ClassSectionForm, EnrollmentForm
-from ..models import AcademicTerm, AttendanceRecord, ClassSection, Enrollment
+from ..models import AttendanceRecord, ClassSection, Enrollment
 from .access import ensure_staff_not_student, section_detail_context, sections_for_user
 from .mixins import AdminMixin, StaffMixin
 
@@ -37,18 +37,7 @@ class SectionDetailView(StaffMixin, DetailView):
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
-        ctx.update(section_detail_context(self.object))
-        term = None
-        raw_term = self.request.GET.get('term')
-        if raw_term:
-            term = AcademicTerm.objects.filter(
-                pk=raw_term, school_year=self.object.school_year
-            ).first()
-        ctx['at_risk'] = section_at_risk_enrollments(self.object, term=term)
-        ctx['grade_term_filter'] = term
-        ctx['terms_for_year'] = AcademicTerm.objects.filter(school_year=self.object.school_year).order_by(
-            'sort_order', 'starts_on'
-        )
+        ctx.update(section_detail_context(self.object, raw_term=self.request.GET.get('term')))
         return ctx
 
 
@@ -82,10 +71,17 @@ def section_enroll(request, pk):
     if request.method == 'POST':
         form = EnrollmentForm(request.POST, section=section)
         if form.is_valid():
-            form.save()
-            messages.success(request, 'Student enrolled.')
-            return redirect('school:section_detail', pk=pk)
-        return render(request, 'school/section_detail.html', section_detail_context(section, form))
+            try:
+                form.save()
+                messages.success(request, 'Student enrolled.')
+                return redirect('school:section_detail', pk=pk)
+            except IntegrityError:
+                form.add_error('student', 'This student is already enrolled in this section.')
+        return render(
+            request,
+            'school/section_detail.html',
+            section_detail_context(section, form, raw_term=request.GET.get('term')),
+        )
     return redirect('school:section_detail', pk=pk)
 
 
@@ -113,48 +109,53 @@ def section_attendance(request, pk):
         attendance_date = date.today()
 
     enrollments = list(section.enrollments.select_related('student'))
+
+    if request.method == 'POST':
+        if attendance_date > date.today():
+            messages.error(request, 'Attendance cannot be recorded for a future date.')
+            return redirect(f'{request.path}?date={attendance_date.isoformat()}')
+
+        mark_all = request.POST.get('mark_all')
+        valid_statuses = dict(AttendanceRecord.Status.choices)
+        if mark_all and mark_all in valid_statuses:
+            with transaction.atomic():
+                for en in enrollments:
+                    AttendanceRecord.objects.update_or_create(
+                        enrollment=en,
+                        date=attendance_date,
+                        defaults={
+                            'status': mark_all,
+                            'recorded_by': request.user,
+                        },
+                    )
+            messages.success(
+                request, f'All students marked {valid_statuses[mark_all].lower()} for {attendance_date}.'
+            )
+            return redirect(f'{request.path}?date={attendance_date.isoformat()}')
+        with transaction.atomic():
+            for en in enrollments:
+                status = request.POST.get(f'status_{en.pk}', AttendanceRecord.Status.PRESENT)
+                note = request.POST.get(f'note_{en.pk}', '').strip()
+                if status not in valid_statuses:
+                    status = AttendanceRecord.Status.PRESENT
+                AttendanceRecord.objects.update_or_create(
+                    enrollment=en,
+                    date=attendance_date,
+                    defaults={
+                        'status': status,
+                        'note': note[:200],
+                        'recorded_by': request.user,
+                    },
+                )
+        messages.success(request, f'Attendance saved for {attendance_date}.')
+        return redirect(f'{request.path}?date={attendance_date.isoformat()}')
+
     existing = {
         r.enrollment_id: r
         for r in AttendanceRecord.objects.filter(
             enrollment__section=section, date=attendance_date
         )
     }
-
-    if request.method == 'POST':
-        mark_all = request.POST.get('mark_all')
-        valid_statuses = dict(AttendanceRecord.Status.choices)
-        if mark_all and mark_all in valid_statuses:
-            for en in enrollments:
-                AttendanceRecord.objects.update_or_create(
-                    enrollment=en,
-                    date=attendance_date,
-                    defaults={
-                        'status': mark_all,
-                        'note': '',
-                        'recorded_by': request.user,
-                    },
-                )
-            messages.success(
-                request, f'All students marked {valid_statuses[mark_all].lower()} for {attendance_date}.'
-            )
-            return redirect(f"{request.path}?date={attendance_date.isoformat()}")
-        for en in enrollments:
-            status = request.POST.get(f'status_{en.pk}', AttendanceRecord.Status.PRESENT)
-            note = request.POST.get(f'note_{en.pk}', '').strip()
-            if status not in valid_statuses:
-                status = AttendanceRecord.Status.PRESENT
-            AttendanceRecord.objects.update_or_create(
-                enrollment=en,
-                date=attendance_date,
-                defaults={
-                    'status': status,
-                    'note': note[:200],
-                    'recorded_by': request.user,
-                },
-            )
-        messages.success(request, f'Attendance saved for {attendance_date}.')
-        return redirect(f"{request.path}?date={attendance_date.isoformat()}")
-
     rows = []
     for en in enrollments:
         rec = existing.get(en.pk)
@@ -197,7 +198,7 @@ def section_assignments(request, pk):
         'school/section_assignments.html',
         {
             'section': section,
-            'assignments': section.assignments.select_related('term'),
+            'assignments': section.assignments.select_related('term', 'assessment_type'),
             'form': form,
         },
     )

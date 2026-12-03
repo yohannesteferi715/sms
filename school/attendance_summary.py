@@ -17,7 +17,8 @@ def students_with_frequent_absences(
     Students with at least ``min_absences`` absent marks since ``since_days`` ago.
     Each absent mark in any class counts (teachers take attendance per section).
     """
-    since = date.today() - timedelta(days=since_days)
+    today = date.today()
+    since = today - timedelta(days=since_days)
     absent = AttendanceRecord.Status.ABSENT
     qs = (
         Student.objects.annotate(
@@ -25,6 +26,7 @@ def students_with_frequent_absences(
                 'enrollments__attendance',
                 filter=Q(
                     enrollments__attendance__date__gte=since,
+                    enrollments__attendance__date__lte=today,
                     enrollments__attendance__status=absent,
                 ),
             )

@@ -40,12 +40,12 @@
                     {% endif %}
                 </td>
                 <td class="px-4 py-3">
-                    {% if not g %}
+                    {% if not a.grades_published %}
+                    <span class="rounded bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">Pending</span>
+                    {% elif not g %}
                     <span class="text-slate-400">—</span>
                     {% elif g.points == None %}
                     <span class="text-slate-400">Not graded</span>
-                    {% elif not a.grades_published %}
-                    <span class="rounded bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">Pending</span>
                     {% else %}
                     <span class="font-mono font-medium text-teal-800">{{ g.points }} / {{ a.max_points }}</span>
                     {% endif %}

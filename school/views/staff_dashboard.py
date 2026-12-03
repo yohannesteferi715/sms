@@ -40,9 +40,9 @@ def dashboard(request):
 
     ctx = {
         'section_count': section_qs.count(),
-        'student_count': Student.objects.count() if user.is_school_admin else None,
-        'teacher_count': TeacherProfile.objects.count() if user.is_school_admin else None,
-        'recent_sections': section_qs[:8],
+        'student_count': None,
+        'teacher_count': None,
+        'recent_sections': section_qs.order_by('-school_year', 'subject__code', 'name')[:8],
         'announcements': announcements,
         'attendance_week_good': att_good,
         'attendance_week_total': att_total,
