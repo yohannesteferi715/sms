@@ -7,6 +7,7 @@ Import from ``school.forms`` is unchanged (e.g. ``AssignmentForm``). Submodules:
 
 from .auth_forms import (
     AdminSetPasswordForm,
+    AdminUserForm,
     SchoolLoginForm,
     SchoolPasswordChangeForm,
     TeacherProfileForm,
@@ -28,6 +29,7 @@ from .student_forms import StudentAdminCreateForm, StudentForm, StudentPortalAcc
 __all__ = [
     'AcademicTermForm',
     'AdminSetPasswordForm',
+    'AdminUserForm',
     'AnnouncementForm',
     'AssessmentTypeForm',
     'AssignmentForm',
