@@ -8,13 +8,27 @@
     <label class="text-xs font-semibold text-slate-600">Status<select name="state" class="rh-input mt-1"><option value="">All</option><option value="active" {% if selected_state == 'active' %}selected{% endif %}>Active</option><option value="archived" {% if selected_state == 'archived' %}selected{% endif %}>Archived</option></select></label>
     <div class="flex items-end gap-2"><button class="rh-btn-primary" type="submit">Filter</button><a href="{% url 'school:academic_class_list' %}" class="rh-btn-secondary">Clear</a></div>
 </form>
-<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-    {% for item in items %}
-    <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
-        <div class="flex items-start justify-between gap-3"><div><p class="text-xs font-semibold uppercase tracking-wide text-indigo-600">{{ item.school_year }}</p><h2 class="mt-1 text-xl font-semibold text-slate-900">Grade {{ item.grade_level }} · {{ item.section_code }}</h2></div>{% if item.is_active %}<span class="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">Active</span>{% else %}<span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-500">Archived</span>{% endif %}</div>
-        <div class="mt-4 grid grid-cols-2 gap-3 border-y border-slate-100 py-3 text-sm"><div><p class="text-xs text-slate-500">Registered students</p><p class="mt-0.5 font-semibold text-slate-800">{{ item.active_student_count }} <span class="font-normal text-slate-400">/ {{ item.max_students }}</span></p></div><div><p class="text-xs text-slate-500">Assigned subjects</p><p class="mt-0.5 font-semibold text-slate-800">{{ item.subject_count }}</p></div></div>
-        <div class="mt-4 flex flex-wrap gap-2"><a href="{% url 'school:academic_class_detail' item.pk %}" class="rh-btn-primary">Manage class</a><a href="{% url 'school:academic_class_edit' item.pk %}" class="rh-btn-secondary">Edit info</a></div>
-    </article>
-    {% empty %}<div class="col-span-full rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center"><h2 class="text-lg font-semibold text-slate-800">No classes match these filters</h2><p class="mt-1 text-sm text-slate-500">Create a class with any section name, then add subjects, teachers, and students.</p><a href="{% url 'school:academic_class_add' %}" class="rh-btn-primary mt-4">Create first class</a></div>{% endfor %}
+<div class="overflow-hidden rounded-xl border border-slate-200 bg-white">
+    <div class="overflow-x-auto">
+        <table class="min-w-full text-left text-sm">
+            <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                <tr><th class="px-5 py-3">Class</th><th class="px-5 py-3">Academic year</th><th class="px-5 py-3">Students</th><th class="px-5 py-3">Subjects</th><th class="px-5 py-3">Status</th><th class="px-5 py-3 text-right">Actions</th></tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+                {% for item in items %}
+                <tr class="hover:bg-slate-50/70">
+                    <td class="whitespace-nowrap px-5 py-4"><a href="{% url 'school:academic_class_detail' item.pk %}" class="font-semibold text-slate-900 hover:text-indigo-700">Grade {{ item.grade_level }} · {{ item.section_code }}</a></td>
+                    <td class="whitespace-nowrap px-5 py-4 text-slate-600">{{ item.school_year }}</td>
+                    <td class="whitespace-nowrap px-5 py-4 text-slate-700">{{ item.active_student_count }} <span class="text-slate-400">/ {{ item.max_students }}</span></td>
+                    <td class="whitespace-nowrap px-5 py-4 text-slate-700">{{ item.subject_count }}</td>
+                    <td class="whitespace-nowrap px-5 py-4">{% if item.is_active %}<span class="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">Active</span>{% else %}<span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-500">Archived</span>{% endif %}</td>
+                    <td class="whitespace-nowrap px-5 py-4 text-right"><a href="{% url 'school:academic_class_detail' item.pk %}" class="font-semibold text-indigo-600 hover:text-indigo-800">Manage</a><span class="mx-2 text-slate-300">·</span><a href="{% url 'school:academic_class_edit' item.pk %}" class="font-medium text-slate-600 hover:text-slate-900">Edit</a></td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="6" class="px-6 py-12 text-center"><h2 class="text-lg font-semibold text-slate-800">No classes match these filters</h2><p class="mt-1 text-sm text-slate-500">Create a class with any section name, then add subjects, teachers, and students.</p><a href="{% url 'school:academic_class_add' %}" class="rh-btn-primary mt-4">Create first class</a></td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
 </div>
 {% endblock %}
