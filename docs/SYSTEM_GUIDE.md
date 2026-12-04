@@ -172,6 +172,8 @@ The Grade 1–12 annual structure is managed from the **Annual academics** menu:
 
 **Official results:** Teachers enter assessment marks from `/assessments/marks/`; an administrator uses **Save and finalize marks** once the class subject and semester are complete. Only finalized marks feed official generation. Administrators use **Result management** (`/academic/results/`) to preview and generate semester or annual class rosters. Missing marks or missing promotion rules block generation. Every successful generation saves and publishes an immutable version with the generating administrator and timestamp; regenerating creates a new version while retaining prior versions. The roster can be printed or downloaded as PDF. **Student transcripts** (`/academic/results/transcripts/`) search the student's published annual result history and generate a PDF. Official PDFs include the physical verification notice and blank school signature and stamp lines.
 
+For demo data, run `python manage.py seed_annual_results_demo`. It idempotently creates ten sample student profiles, two years of Grade 8/9 classes, semester subjects and finalized marks, and semester/annual published result snapshots for 2024/2025 and 2025/2026. It does not create student login accounts.
+
 ### 7.5 Class timetables
 
 - Configure the daily bell schedule at `/academic/timetable/periods/`. Teaching periods, breaks, lunch, and assembly are supported; period times are copied into each timetable version.
