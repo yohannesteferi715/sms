@@ -3,94 +3,39 @@
 {% block content %}
 <div class="mb-6 flex flex-wrap items-start justify-between gap-4">
     <div>
-        <h1 class="text-3xl font-bold text-slate-900">{{ student.full_name }}</h1>
-        <p class="text-slate-600">ID {{ student.student_id }} · {{ student.get_grade_level_display }}</p>
+        <p class="rh-eyebrow">Student record</p>
+        <h1 class="rh-page-title">{{ student.full_name }}</h1>
+        <p class="rh-page-subtitle">ID {{ student.student_id }} · {{ student.get_grade_level_display }}</p>
     </div>
     <div class="flex flex-wrap gap-2">
         <a href="{% url 'school:student_transcript' student.pk %}" class="rh-btn-primary">Individual transcript</a>
-        <a href="{% url 'school:student_portal_setup' student.pk %}" class="rh-btn-violet-soft">Student portal</a>
-        {% if student.user_id %}
-        <a href="{% url 'school:admin_set_password' student.user_id %}?next={{ student.get_absolute_url|urlencode }}" class="rh-btn-sky-soft">Reset password</a>
-        {% endif %}
-        <a href="{% url 'school:student_edit' student.pk %}" class="rh-btn-amber-soft">Edit</a>
-        <a href="{% url 'school:incident_add' %}?student={{ student.pk }}" class="rh-btn-secondary">Record incident</a>
-        <a href="{% url 'school:student_delete' student.pk %}" class="rh-btn-danger">Delete</a>
+        {% if student.user_id %}<a href="{% url 'school:admin_set_password' student.user_id %}?next={{ student.get_absolute_url|urlencode }}" class="rh-btn-sky-soft">Reset password</a>{% endif %}
     </div>
 </div>
 
-{% if open_incident_count %}
-<div class="mb-6 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-    <strong>{{ open_incident_count }}</strong> open discipline record{{ open_incident_count|pluralize }} — see below.
-</div>
-{% endif %}
-
 <div class="grid gap-6 lg:grid-cols-2">
-    <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-        <h2 class="text-sm font-semibold uppercase tracking-wide text-slate-500">Profile</h2>
-        <dl class="mt-3 space-y-2 text-sm">
-            <div class="flex justify-between gap-4"><dt class="text-slate-500">Gender</dt><dd>{{ student.get_gender_display }}</dd></div>
+    <section class="rounded-xl border border-slate-200 bg-white p-5">
+        <h2 class="text-sm font-semibold uppercase tracking-wide text-slate-500">Student information</h2>
+        <dl class="mt-4 space-y-3 text-sm">
             <div class="flex justify-between gap-4"><dt class="text-slate-500">Email</dt><dd>{{ student.email|default:"—" }}</dd></div>
             <div class="flex justify-between gap-4"><dt class="text-slate-500">Date of birth</dt><dd>{{ student.date_of_birth|default:"—" }}</dd></div>
-            <div class="flex justify-between gap-4"><dt class="text-slate-500">Enrolled</dt><dd>{{ student.enrollment_date|default:"—" }}</dd></div>
+            <div class="flex justify-between gap-4"><dt class="text-slate-500">Registered</dt><dd>{{ student.enrollment_date|default:"—" }}</dd></div>
             <div class="flex justify-between gap-4"><dt class="text-slate-500">Guardian</dt><dd>{{ student.guardian_name|default:"—" }}</dd></div>
             <div class="flex justify-between gap-4"><dt class="text-slate-500">Guardian phone</dt><dd>{{ student.guardian_phone|default:"—" }}</dd></div>
         </dl>
-        {% if student.address %}
-        <p class="mt-3 text-sm text-slate-600"><span class="font-medium text-slate-500">Address</span><br>{{ student.address }}</p>
-        {% endif %}
-        {% if student.notes %}
-        <p class="mt-3 text-sm text-slate-600"><span class="font-medium text-slate-500">Notes</span><br>{{ student.notes }}</p>
-        {% endif %}
-    </div>
-    <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-        <h2 class="text-sm font-semibold uppercase tracking-wide text-slate-500">Enrollments</h2>
+    </section>
+    <section class="rounded-xl border border-slate-200 bg-white p-5">
+        <h2 class="text-sm font-semibold uppercase tracking-wide text-slate-500">Annual class history</h2>
         <ul class="mt-3 divide-y divide-slate-100">
-            {% for e in enrollments %}
-            <li class="py-2">
-                <a href="{{ e.section.get_absolute_url }}" class="rh-link">{{ e.section.name }}</a>
-                <p class="text-xs text-slate-500">{{ e.section.subject.code }} · {{ e.section.teacher }}</p>
+            {% for enrollment in annual_enrollments %}
+            <li class="flex flex-wrap items-center justify-between gap-2 py-3">
+                <span class="font-medium">{{ enrollment.academic_class.school_year }} · Grade {{ enrollment.academic_class.grade_level }} {{ enrollment.academic_class.section_code }}</span>
+                <span class="text-sm text-slate-500">{{ enrollment.get_status_display }}</span>
             </li>
             {% empty %}
-            <li class="py-4 text-slate-500">Not enrolled in any class yet.</li>
+            <li class="py-4 text-sm text-slate-500">No annual class registrations on file.</li>
             {% endfor %}
         </ul>
-    </div>
+    </section>
 </div>
-
-{% if year_reports %}
-<div class="mt-6">
-    {% include "partials/student_semester_report.html" with year_reports=year_reports %}
-</div>
-{% endif %}
-
-{% if student_groups %}
-<div class="mt-6 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-    <h2 class="text-sm font-semibold uppercase tracking-wide text-slate-500">Student groups</h2>
-    <ul class="mt-3 divide-y divide-slate-100">
-        {% for g in student_groups %}
-        <li class="py-2">
-            <a href="{{ g.get_absolute_url }}" class="rh-link">{{ g.name }}</a>
-            <p class="text-xs text-slate-500">{{ g.group_type.name }} · {{ g.school_year }}</p>
-        </li>
-        {% endfor %}
-    </ul>
-</div>
-{% endif %}
-
-{% if discipline_records %}
-<div class="mt-8 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-    <h2 class="text-lg font-semibold text-slate-900">Discipline history</h2>
-    <ul class="mt-3 divide-y divide-slate-100">
-        {% for d in discipline_records %}
-        <li class="flex flex-wrap items-start justify-between gap-2 py-3">
-            <div>
-                <a href="{{ d.get_absolute_url }}" class="rh-link">{{ d.title }}</a>
-                <p class="text-xs text-slate-500">{{ d.occurred_on }} · {{ d.get_category_display }} · {{ d.get_severity_display }}{% if d.resolved %} · Resolved{% else %} · <span class="text-amber-700">Open</span>{% endif %}</p>
-            </div>
-        </li>
-        {% endfor %}
-    </ul>
-    <p class="mt-3 text-sm"><a href="{% url 'school:incident_list' %}?q={{ student.student_id }}" class="rh-link">View all incidents for this student →</a></p>
-</div>
-{% endif %}
 {% endblock %}

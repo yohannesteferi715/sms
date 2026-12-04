@@ -7,8 +7,7 @@
         <p class="text-slate-600">District roster</p>
     </div>
     <div class="flex flex-wrap gap-2">
-        <a href="{% url 'school:student_list_csv' %}{% if request.GET.q %}?q={{ request.GET.q|urlencode }}{% endif %}" class="rh-btn-sky-soft">Export CSV</a>
-        <a href="{% url 'school:student_add' %}" class="rh-btn-primary">Add student</a>
+        <a href="{% url 'school:student_add' %}" class="rh-btn-primary">Register student</a>
     </div>
 </div>
 
@@ -25,7 +24,7 @@
                 <th class="px-4 py-3">Name</th>
                 <th class="px-4 py-3">Grade</th>
                 <th class="px-4 py-3">Email</th>
-                <th class="px-4 py-3"></th>
+                <th class="px-4 py-3 text-right">Actions</th>
             </tr>
         </thead>
         <tbody class="divide-y divide-slate-100">
@@ -36,7 +35,10 @@
                 <td class="px-4 py-3">{{ s.get_grade_level_display }}</td>
                 <td class="px-4 py-3 text-slate-600">{{ s.email|default:"—" }}</td>
                 <td class="px-4 py-3 text-right">
-                    <a href="{% url 'school:student_edit' s.pk %}" class="rh-btn-amber-soft px-2.5 py-1 text-xs">Edit</a>
+                    <div class="inline-flex flex-wrap justify-end gap-2">
+                        <a href="{% url 'school:student_transcript' s.pk %}" class="rh-btn-secondary px-2.5 py-1 text-xs">Transcript</a>
+                        {% if s.user_id %}<a href="{% url 'school:admin_set_password' s.user_id %}?next={{ request.get_full_path|urlencode }}" class="rh-btn-sky-soft px-2.5 py-1 text-xs">Reset password</a>{% else %}<span class="px-2.5 py-1 text-xs text-slate-400">No portal login</span>{% endif %}
+                    </div>
                 </td>
             </tr>
             {% empty %}

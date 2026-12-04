@@ -11,7 +11,6 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
 from django.views.generic import CreateView, DeleteView, DetailView, ListView, UpdateView
 
-from ..academic import student_semester_report
 from ..forms import StudentAdminCreateForm, StudentForm, StudentPortalAccountForm
 from ..models import AnnualEnrollment, OfficialResultRoster, OfficialStudentResult, Student, User
 from .access import ensure_staff_not_student
@@ -104,20 +103,9 @@ class StudentDetailView(AdminMixin, DetailView):
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
-        ctx['enrollments'] = (
-            self.object.enrollments.select_related('section', 'section__subject', 'section__teacher__user')
-        )
-        _summaries, overall_avg, year_reports = student_semester_report(self.object, student_view=False)
-        ctx['overall_avg'] = overall_avg
-        ctx['year_reports'] = year_reports
-        ctx['discipline_records'] = self.object.discipline_records.select_related(
-            'related_section', 'recorded_by'
-        )[:12]
-        ctx['open_incident_count'] = self.object.discipline_records.filter(resolved=False).count()
-        ctx['student_groups'] = (
-            self.object.student_groups.select_related('group_type')
-            .order_by('school_year', 'group_type__sort_order', 'name')
-        )
+        ctx['annual_enrollments'] = self.object.annual_enrollments.select_related(
+            'academic_class'
+        ).order_by('-academic_class__school_year')
         return ctx
 
 
