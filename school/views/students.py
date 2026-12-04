@@ -13,8 +13,8 @@ from django.views.generic import CreateView, DeleteView, DetailView, ListView, U
 
 from ..academic import student_semester_report
 from ..forms import StudentAdminCreateForm, StudentForm, StudentPortalAccountForm
-from ..models import AcademicTerm, AnnualEnrollment, Student, User
-from .access import ensure_staff_not_student, resolve_academic_term
+from ..models import AnnualEnrollment, OfficialResultRoster, OfficialStudentResult, Student, User
+from .access import ensure_staff_not_student
 from .mixins import AdminMixin
 
 
@@ -123,21 +123,23 @@ class StudentDetailView(AdminMixin, DetailView):
 
 class StudentTranscriptView(AdminMixin, DetailView):
     model = Student
-    template_name = 'school/student_transcript.html'
+    template_name = 'school/admin_student_transcript.html'
     context_object_name = 'student'
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
-        term = resolve_academic_term(self.request.GET.get('term'))
-        summaries, overall, year_reports = student_semester_report(
-            self.object, term=term, student_view=False
+        results = OfficialStudentResult.objects.filter(
+            enrollment__student=self.object,
+            roster__result_type=OfficialResultRoster.ResultType.ANNUAL,
+            roster__published=True,
+        ).select_related('roster__academic_class', 'enrollment').order_by('-roster__generated_at')
+        latest_by_class = {}
+        for result in results:
+            latest_by_class.setdefault(result.roster.academic_class_id, result)
+        ctx['official_records'] = sorted(
+            latest_by_class.values(),
+            key=lambda result: result.roster.academic_class.school_year,
         )
-        ctx['course_summaries'] = summaries
-        ctx['overall_avg'] = overall
-        ctx['year_reports'] = year_reports
-        ctx['term_filter'] = term
-        ctx['all_terms'] = AcademicTerm.objects.all().order_by('-school_year', 'sort_order', '-starts_on')
-        ctx['student_transcript_portal'] = False
         return ctx
 
 
@@ -172,7 +174,7 @@ class StudentCreateView(AdminMixin, CreateView):
                 annual_enrollment.save()
         messages.success(
             self.request,
-            'Student saved. They can sign in with the portal username and password you set.',
+            f'Student registered with ID {student.student_id}. They can sign in with the portal username and password you set.',
         )
         return redirect(self.success_url)
 

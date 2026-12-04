@@ -1,4 +1,5 @@
 from django import forms
+from django.utils import timezone
 
 from ..models import AcademicClass, Student, User
 from .common import input_class, validate_password_pair
@@ -47,6 +48,13 @@ class StudentForm(forms.ModelForm):
 class StudentAdminCreateForm(StudentForm):
     """New students: roster fields plus portal login (only administrators use this form)."""
 
+    student_id = forms.CharField(
+        required=False,
+        label='Student ID',
+        help_text='Leave blank to generate a unique student ID automatically.',
+        widget=forms.TextInput(attrs={'class': input_class(), 'placeholder': 'Auto-generated if blank'}),
+    )
+
     academic_class = forms.ModelChoiceField(
         label='Assign to class',
         queryset=AcademicClass.objects.none(),
@@ -92,6 +100,24 @@ class StudentAdminCreateForm(StudentForm):
         if User.objects.filter(username=u).exists():
             raise forms.ValidationError('That username is already taken.')
         return u
+
+    def clean_student_id(self):
+        student_id = self.cleaned_data.get('student_id', '').strip()
+        if student_id:
+            return student_id
+        prefix = f'RH-{timezone.localdate().year}-'
+        existing = Student.objects.filter(student_id__startswith=prefix).values_list('student_id', flat=True)
+        numbers = [
+            int(value[len(prefix):])
+            for value in existing
+            if value[len(prefix):].isdigit()
+        ]
+        next_number = max(numbers, default=0) + 1
+        candidate = f'{prefix}{next_number:05d}'
+        while Student.objects.filter(student_id=candidate).exists():
+            next_number += 1
+            candidate = f'{prefix}{next_number:05d}'
+        return candidate
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

@@ -7,7 +7,7 @@
         <p class="text-slate-600">ID {{ student.student_id }} · {{ student.get_grade_level_display }}</p>
     </div>
     <div class="flex flex-wrap gap-2">
-        <a href="{% url 'school:student_transcript' student.pk %}" class="rh-btn-primary">Transcript</a>
+        <a href="{% url 'school:student_transcript' student.pk %}" class="rh-btn-primary">Individual transcript</a>
         <a href="{% url 'school:student_portal_setup' student.pk %}" class="rh-btn-violet-soft">Student portal</a>
         {% if student.user_id %}
         <a href="{% url 'school:admin_set_password' student.user_id %}?next={{ student.get_absolute_url|urlencode }}" class="rh-btn-sky-soft">Reset password</a>
