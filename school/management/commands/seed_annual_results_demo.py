@@ -1,11 +1,11 @@
-"""Seed ten demo students with two years of annual-class official results."""
+"""Seed ten demo students with submitted marks for review across two school years."""
 
 from datetime import date
 from decimal import Decimal
 
-from django.core.management.base import BaseCommand, CommandError
+from django.core.management.base import BaseCommand
 from django.db import transaction
-from django.db.models import Max
+from django.utils import timezone
 
 from school.models import (
     AcademicClass,
@@ -15,15 +15,13 @@ from school.models import (
     AssessmentRule,
     AssessmentType,
     ClassSubject,
-    OfficialResultRoster,
-    OfficialStudentResult,
     PromotionRule,
     Student,
+    StudentSemesterReview,
     Subject,
     TeacherProfile,
     User,
 )
-from school.views.official_results import _make_roster_rows
 
 
 STUDENTS = [
@@ -70,16 +68,10 @@ ASSESSMENTS = [
 
 
 class Command(BaseCommand):
-    help = 'Create ten sample students, semester marks, and published results for two academic years.'
+    help = 'Create ten sample students, submitted marks, and review-ready results for two academic years.'
 
     @transaction.atomic
     def handle(self, *args, **options):
-        administrator = User.objects.filter(role=User.Role.ADMIN).order_by('id').first()
-        if administrator is None:
-            administrator = User.objects.filter(is_superuser=True).order_by('id').first()
-        if administrator is None:
-            raise CommandError('Create a school administrator before seeding official result history.')
-
         teacher = self._teacher()
         subjects = [Subject.objects.get_or_create(code=code, defaults={'name': name})[0] for code, name in SUBJECTS]
         assessment_types = [
@@ -101,9 +93,18 @@ class Command(BaseCommand):
                 },
             )
             students.append(student)
+            portal_user, user_created = User.objects.get_or_create(
+                username=f'seed-{index:03d}',
+                defaults={'first_name': first_name, 'last_name': last_name, 'role': User.Role.STUDENT, 'is_staff': False},
+            )
+            if user_created:
+                portal_user.set_password('DemoStudent2026!')
+                portal_user.save(update_fields=['password'])
+            if student.user_id != portal_user.pk:
+                student.user = portal_user
+                student.save(update_fields=['user'])
 
         enrollments_created = 0
-        rosters_created = 0
         for year_index, year_data in enumerate(YEARS):
             academic_class, _ = AcademicClass.objects.get_or_create(
                 school_year=year_data['year'],
@@ -173,50 +174,24 @@ class Command(BaseCommand):
                                 assessment_rule=assessment_rule,
                                 defaults={'points': points, 'is_finalized': True},
                             )
-
-            for result_type, term in [
-                (OfficialResultRoster.ResultType.SEMESTER, terms[0]),
-                (OfficialResultRoster.ResultType.SEMESTER, terms[1]),
-                (OfficialResultRoster.ResultType.ANNUAL, None),
-            ]:
-                existing = OfficialResultRoster.objects.filter(
-                    academic_class=academic_class,
-                    result_type=result_type,
-                    term=term,
-                ).order_by('-version').first()
-                if existing:
-                    continue
-                roster_rows, missing = _make_roster_rows(academic_class, result_type, term)
-                if missing:
-                    raise CommandError(f'Cannot create {year_data["year"]} demo results: {"; ".join(missing[:3])}')
-                version = (OfficialResultRoster.objects.filter(
-                    academic_class=academic_class,
-                    result_type=result_type,
-                    term=term,
-                ).aggregate(value=Max('version'))['value'] or 0) + 1
-                roster = OfficialResultRoster.objects.create(
-                    academic_class=academic_class,
-                    result_type=result_type,
-                    term=term,
-                    version=version,
-                    generated_by=administrator,
-                    published=True,
-                )
-                OfficialStudentResult.objects.bulk_create([
-                    OfficialStudentResult(
-                        roster=roster,
-                        enrollment=row['enrollment'],
-                        overall_average=row['overall_average'],
-                        status=row['status'],
-                        subject_results=row['subjects'],
-                    ) for row in roster_rows
-                ])
-                rosters_created += 1
+                awaiting = year_index == 1 and student_index == len(year_enrollments) - 1
+                for offering in offerings:
+                    for term in terms:
+                        StudentSemesterReview.objects.get_or_create(
+                            enrollment=enrollment,
+                            class_subject=offering,
+                            term=term,
+                            defaults={
+                                'status': StudentSemesterReview.Status.PENDING if awaiting else StudentSemesterReview.Status.ACCEPTED,
+                                'reviewed_at': None if awaiting else timezone.now(),
+                            },
+                        )
 
         self.stdout.write(self.style.SUCCESS(
             f'Demo academic records ready: {len(students)} students, '
-            f'{enrollments_created} new annual enrollments, {rosters_created} new official rosters '
-            'across 2024/2025 and 2025/2026.'
+            f'{enrollments_created} new annual enrollments, with submitted marks across 2024/2025 and 2025/2026. '
+            'Student logins: seed-001 through seed-010; password: DemoStudent2026!. '
+            'In 2025/2026 seed-010 still needs to accept results. Generate the official roster from Annual Academics → Result management after acceptance.'
         ))
 
     @staticmethod

@@ -83,6 +83,7 @@ from .official_results import (
     official_result_pdf, official_result_roster, official_student_transcript_pdf,
     result_management, student_official_results, transcript_search,
 )
+from .result_review import student_result_review
 from .portal import my_class_detail, my_dashboard, my_grade_response, my_schedule, my_transcript, teacher_assessments
 from .sections import (
     SectionCreateView,
@@ -129,6 +130,7 @@ __all__ = [
     'student_annual_attendance', 'teacher_annual_attendance',
     'official_result_pdf', 'official_result_roster', 'official_student_transcript_pdf',
     'result_management', 'student_official_results', 'transcript_search',
+    'student_result_review',
     'teacher_task_edit', 'teacher_task_list', 'teacher_task_submissions',
     'AcademicClassCreateView', 'AcademicClassDeleteView', 'AcademicClassListView', 'AcademicClassUpdateView',
     'academic_class_detail',

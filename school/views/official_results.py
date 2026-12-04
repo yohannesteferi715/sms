@@ -14,6 +14,7 @@ from ..annual_results import annual_result
 from ..models import (
     AcademicClass, AcademicTerm, AnnualEnrollment, OfficialResultRoster,
     OfficialStudentResult, PromotionRule, Student,
+    StudentSemesterReview,
 )
 from .learning_tasks import _formal_transcript_pdf, _result_pdf
 
@@ -48,6 +49,16 @@ def _make_roster_rows(academic_class, result_type, term):
         subjects = []
         totals_for_average = []
         for row in calculated['rows']:
+            review_terms = [term] if result_type == OfficialResultRoster.ResultType.SEMESTER else list(
+                AcademicTerm.objects.filter(school_year=academic_class.school_year).order_by('sort_order')
+            )
+            for review_term in review_terms:
+                review = StudentSemesterReview.objects.filter(
+                    enrollment=enrollment, class_subject=row['class_subject'], term=review_term,
+                ).first()
+                if review is None or review.status != StudentSemesterReview.Status.ACCEPTED:
+                    state = review.get_status_display().lower() if review else 'awaiting student review'
+                    missing.append(f'{enrollment.student.student_id} · {row["class_subject"].subject.name}: {review_term.name} {state}')
             if result_type == OfficialResultRoster.ResultType.SEMESTER:
                 detail = next((item for item in row['semesters'] if item['term'].pk == term.pk), None)
                 if detail is None or detail['total'] is None:

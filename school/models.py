@@ -683,6 +683,32 @@ class AssessmentMark(models.Model):
             raise ValidationError({'points': 'Mark cannot be negative.'})
 
 
+class StudentSemesterReview(models.Model):
+    """A student's acknowledgement of submitted marks for one course and semester."""
+
+    class Status(models.TextChoices):
+        PENDING = 'pending', 'Awaiting student review'
+        ACCEPTED = 'accepted', 'Accepted'
+        CORRECTION = 'correction', 'Correction requested'
+
+    enrollment = models.ForeignKey(AnnualEnrollment, on_delete=models.CASCADE, related_name='semester_reviews')
+    class_subject = models.ForeignKey(ClassSubject, on_delete=models.PROTECT, related_name='student_reviews')
+    term = models.ForeignKey(AcademicTerm, on_delete=models.PROTECT, related_name='student_reviews')
+    status = models.CharField(max_length=16, choices=Status.choices, default=Status.PENDING)
+    student_note = models.TextField(blank=True)
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['term__sort_order', 'class_subject__subject__name']
+        constraints = [models.UniqueConstraint(fields=['enrollment', 'class_subject', 'term'], name='unique_student_semester_review')]
+
+    def clean(self):
+        if self.enrollment_id and self.class_subject_id and self.enrollment.academic_class_id != self.class_subject.academic_class_id:
+            raise ValidationError('The reviewed subject must belong to the student’s enrolled class.')
+        if self.term_id and self.class_subject_id and self.term.school_year != self.class_subject.academic_class.school_year:
+            raise ValidationError({'term': 'The semester must belong to the subject class academic year.'})
+
+
 class PromotionRule(models.Model):
     """Configurable annual promotion thresholds."""
 

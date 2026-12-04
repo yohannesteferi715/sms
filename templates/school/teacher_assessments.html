@@ -31,7 +31,7 @@
             <td class="px-3 py-2 font-medium">{{ row.enrollment.student.full_name }}</td>
             {% for cell in row.cells %}<td class="px-3 py-2"><input class="w-24 rounded border border-slate-300 px-2 py-1" type="number" min="0" max="{{ cell.rule.max_points }}" step="0.01" name="mark_{{ row.enrollment.pk }}_{{ cell.rule.pk }}" value="{{ cell.value|default_if_none:'' }}" aria-label="{{ cell.rule.assessment_type }} for {{ row.enrollment.student }}" {% if cell.finalized and not user.is_school_admin %}disabled{% endif %}>{% if cell.finalized %}<span class="ml-1 text-xs font-semibold text-emerald-700">Final</span>{% endif %}</td>{% endfor %}
         </tr>{% empty %}<tr><td class="px-3 py-4 text-slate-500" colspan="{{ rules|length|add:1 }}">No active students registered in this class.</td></tr>{% endfor %}</tbody>
-    </table></div><div class="mt-5 flex flex-wrap gap-2"><button class="rh-btn-primary" type="submit">Save marks</button>{% if can_finalize_marks %}<button class="rh-btn-secondary" type="submit" name="finalize_marks" value="1">Save and finalize marks</button>{% endif %}</div>
+    </table></div><div class="mt-5 flex flex-wrap gap-2"><button class="rh-btn-primary" type="submit">Save marks</button>{% if can_finalize_marks %}<button class="rh-btn-secondary" type="submit" name="finalize_marks" value="1">Save and finalize marks</button>{% elif can_submit_marks %}<button class="rh-btn-secondary" type="submit" name="submit_marks" value="1">Submit final marks</button>{% endif %}</div>
     {% else %}<p class="text-sm text-slate-500">No assessment types and maximum marks are configured for this subject and semester. An administrator can set them in Assessment rules.</p>{% endif %}
 </form>
 {% endif %}

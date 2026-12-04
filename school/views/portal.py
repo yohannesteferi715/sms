@@ -23,6 +23,7 @@ from ..models import (
     ClassSubject,
     OfficialResultRoster,
     OfficialStudentResult,
+    StudentSemesterReview,
 )
 from .access import calendar_events_for_user, require_portal_student, resolve_academic_term
 
@@ -297,11 +298,13 @@ def teacher_assessments(request):
     ).select_related('student').order_by('student__last_name', 'student__first_name') if selected_offering else AnnualEnrollment.objects.none()
     if request.method == 'POST' and selected_offering and selected_term:
         finalize_marks = request.user.is_school_admin and 'finalize_marks' in request.POST
+        submit_marks = not request.user.is_school_admin and 'submit_marks' in request.POST
         for enrollment in enrollments:
             for rule in rules:
                 field_name = f'mark_{enrollment.pk}_{rule.pk}'
                 raw = request.POST.get(field_name, '').strip()
                 mark, _ = AssessmentMark.objects.get_or_create(enrollment=enrollment, assessment_rule=rule)
+                old_points = mark.points
                 if mark.is_finalized and not request.user.is_school_admin:
                     if field_name not in request.POST:
                         continue
@@ -315,13 +318,17 @@ def teacher_assessments(request):
                 except (ValidationError, ValueError):
                     messages.error(request, f'Invalid mark for {enrollment.student} · {rule.assessment_type}.')
                     return redirect(f"{request.path}?class_subject={selected_offering.pk}&term={selected_term.pk}")
-        if finalize_marks:
+                if request.user.is_school_admin and old_points != mark.points:
+                    StudentSemesterReview.objects.filter(
+                        enrollment=enrollment, class_subject=selected_offering, term=selected_term,
+                    ).update(status=StudentSemesterReview.Status.PENDING, student_note='', reviewed_at=None)
+        if finalize_marks or submit_marks:
             saved_marks = AssessmentMark.objects.filter(enrollment__in=enrollments, assessment_rule__in=rules)
             if saved_marks.count() != enrollments.count() * rules.count() or saved_marks.filter(points__isnull=True).exists():
-                messages.error(request, 'Complete every student mark before finalizing this class subject and semester.')
+                messages.error(request, 'Complete every student mark before submitting this class subject and semester.')
                 return redirect(f"{request.path}?class_subject={selected_offering.pk}&term={selected_term.pk}")
             saved_marks.update(is_finalized=True)
-            messages.success(request, 'All marks for this subject and semester are finalized for official results.')
+            messages.success(request, 'Marks submitted. Students can now review and accept their course results.')
             return redirect(f"{request.path}?class_subject={selected_offering.pk}&term={selected_term.pk}")
         messages.success(request, 'Assessment marks saved.')
         return redirect(f"{request.path}?class_subject={selected_offering.pk}&term={selected_term.pk}")
@@ -354,6 +361,7 @@ def teacher_assessments(request):
         'enrollments': enrollments, 'mark_rows': mark_rows,
         'class_performance': class_performance,
         'can_finalize_marks': request.user.is_school_admin,
+        'can_submit_marks': not request.user.is_school_admin,
     })
 
 @login_required

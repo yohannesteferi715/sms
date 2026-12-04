@@ -137,6 +137,13 @@ class StudentCreateView(AdminMixin, CreateView):
     template_name = 'school/student_form.html'
     success_url = reverse_lazy('school:student_list')
 
+    def get_initial(self):
+        initial = super().get_initial()
+        class_id = self.request.GET.get('academic_class')
+        if class_id:
+            initial['academic_class'] = class_id
+        return initial
+
     def form_valid(self, form):
         d = form.cleaned_data
         with transaction.atomic():
