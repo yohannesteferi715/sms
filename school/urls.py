@@ -7,6 +7,11 @@ app_name = 'school'
 urlpatterns = [
     path('', views.dashboard, name='dashboard'),
     path('schedule/', views.staff_schedule, name='staff_schedule'),
+    path('teaching/timetable/', views.teacher_timetable, name='teacher_timetable'),
+    path('teaching/timetable/lessons/<int:pk>/', views.teacher_timetable_lesson, name='teacher_timetable_lesson'),
+    path('academic/timetable/', views.admin_timetable, name='admin_timetable'),
+    path('academic/timetable/classes/<int:pk>/', views.class_timetable, name='class_timetable'),
+    path('academic/timetable/periods/', views.period_list, name='period_list'),
     path('assessments/marks/', views.teacher_assessments, name='teacher_assessments'),
     path('teaching/tasks/', views.teacher_task_list, name='teacher_task_list'),
     path('teaching/attendance/', views.teacher_annual_attendance, name='teacher_annual_attendance'),
@@ -23,6 +28,7 @@ urlpatterns = [
     path('my/tasks/<int:pk>/', views.student_task_detail, name='student_task_detail'),
     path('academic/classes/', views.AcademicClassListView.as_view(), name='academic_class_list'),
     path('academic/classes/add/', views.AcademicClassCreateView.as_view(), name='academic_class_add'),
+    path('academic/classes/<int:pk>/', views.academic_class_detail, name='academic_class_detail'),
     path('academic/classes/<int:pk>/edit/', views.AcademicClassUpdateView.as_view(), name='academic_class_edit'),
     path('academic/classes/<int:pk>/delete/', views.AcademicClassDeleteView.as_view(), name='academic_class_delete'),
     path('academic/class-subjects/', views.ClassSubjectListView.as_view(), name='class_subject_list'),
@@ -51,6 +57,7 @@ urlpatterns = [
         name='grade_feedback_notification_read',
     ),
     path('my/schedule/', views.my_schedule, name='my_schedule'),
+    path('my/timetable/', views.student_timetable, name='student_timetable'),
     path('login/', views.school_login, name='login'),
     path('logout/', views.SchoolLogoutView.as_view(), name='logout'),
     path(

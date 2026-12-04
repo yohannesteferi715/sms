@@ -27,7 +27,7 @@ from .academic_admin import (
     StudentGroupUpdateView,
 )
 from .annual_admin import (
-    AcademicClassCreateView, AcademicClassDeleteView, AcademicClassListView, AcademicClassUpdateView,
+    AcademicClassCreateView, AcademicClassDeleteView, AcademicClassListView, AcademicClassUpdateView, academic_class_detail,
     AnnualEnrollmentCreateView, AnnualEnrollmentDeleteView, AnnualEnrollmentListView, AnnualEnrollmentUpdateView,
     AssessmentRuleCreateView, AssessmentRuleDeleteView, AssessmentRuleListView, AssessmentRuleUpdateView,
     ClassSubjectCreateView, ClassSubjectDeleteView, ClassSubjectListView, ClassSubjectUpdateView,
@@ -93,6 +93,14 @@ from .sections import (
     section_roster_csv,
 )
 from .staff_dashboard import dashboard, staff_schedule
+from .timetable import (
+    admin_timetable,
+    class_timetable,
+    period_list,
+    student_timetable,
+    teacher_timetable,
+    teacher_timetable_lesson,
+)
 from .students import (
     StudentCreateView,
     StudentDeleteView,
@@ -117,6 +125,7 @@ __all__ = [
     'student_annual_attendance', 'teacher_annual_attendance',
     'teacher_task_edit', 'teacher_task_list', 'teacher_task_submissions',
     'AcademicClassCreateView', 'AcademicClassDeleteView', 'AcademicClassListView', 'AcademicClassUpdateView',
+    'academic_class_detail',
     'AnnualEnrollmentCreateView', 'AnnualEnrollmentDeleteView', 'AnnualEnrollmentListView', 'AnnualEnrollmentUpdateView',
     'AssessmentRuleCreateView', 'AssessmentRuleDeleteView', 'AssessmentRuleListView', 'AssessmentRuleUpdateView',
     'ClassSubjectCreateView', 'ClassSubjectDeleteView', 'ClassSubjectListView', 'ClassSubjectUpdateView',
@@ -188,6 +197,7 @@ __all__ = [
     'my_dashboard',
     'my_grade_response',
     'my_schedule',
+    'student_timetable',
     'my_transcript',
     'teacher_assessments',
     'ordered_sections_for_schedule',
@@ -202,6 +212,11 @@ __all__ = [
     'section_roster_csv',
     'sections_for_user',
     'staff_schedule',
+    'admin_timetable',
+    'class_timetable',
+    'period_list',
+    'teacher_timetable',
+    'teacher_timetable_lesson',
     'student_list_csv',
     'student_portal_setup',
     'teacher_create',

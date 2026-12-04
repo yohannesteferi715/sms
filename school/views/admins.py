@@ -26,8 +26,8 @@ class AdminListView(AdminMixin, ListView):
 
 @login_required
 def admin_create(request):
-    """Create a non-superuser school administrator account."""
-    if not request.user.is_school_admin:
+    """Create a non-superuser school administrator account as a superuser."""
+    if not request.user.is_superuser:
         raise Http404()
     if request.method == 'POST':
         form = AdminUserForm(request.POST)

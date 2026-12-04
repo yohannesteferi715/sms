@@ -543,9 +543,10 @@ class AcademicClass(models.Model):
     """A grade and homeroom section offered for one complete academic year."""
 
     grade_level = models.PositiveSmallIntegerField(choices=Student.GradeLevel.choices)
-    section_code = models.CharField(max_length=16, help_text='For example A, B, or C.')
+    section_code = models.CharField(max_length=64, help_text='Any section label, for example A, Blue, or Advanced.')
     school_year = models.CharField(max_length=32)
     max_students = models.PositiveIntegerField(default=35)
+    is_active = models.BooleanField(default=True, help_text='Clear this to archive the class while preserving its academic history.')
 
     class Meta:
         ordering = ['school_year', 'grade_level', 'section_code']
@@ -555,6 +556,26 @@ class AcademicClass(models.Model):
 
     def __str__(self):
         return f'Grade {self.grade_level}{self.section_code} ({self.school_year})'
+
+    def clean(self):
+        self.section_code = self.section_code.strip()
+        duplicate = AcademicClass.objects.filter(
+            school_year=self.school_year,
+            grade_level=self.grade_level,
+            section_code__iexact=self.section_code,
+        ).exclude(pk=self.pk)
+        if self.section_code and duplicate.exists():
+            raise ValidationError({'section_code': 'A section with this name already exists for this grade and academic year.'})
+        if self.pk:
+            previous = AcademicClass.objects.filter(pk=self.pk).first()
+            if previous and (
+                previous.school_year != self.school_year
+                or previous.grade_level != self.grade_level
+                or previous.section_code != self.section_code
+            ) and self.timetable_versions.filter(state=TimetableVersion.State.PUBLISHED).exists():
+                raise ValidationError('A class with published timetable history cannot change its year, grade, or section code.')
+        if not self.is_active and self.pk and self.enrollments.filter(status=AnnualEnrollment.Status.ACTIVE).exists():
+            raise ValidationError({'is_active': 'Move active students to another class or update their enrollment status before archiving this class.'})
 
 
 class ClassSubject(models.Model):
@@ -584,6 +605,7 @@ class AnnualEnrollment(models.Model):
         PROMOTED = 'promoted', 'Promoted'
         REPEATING = 'repeating', 'Repeating'
         WITHDRAWN = 'withdrawn', 'Withdrawn'
+        TRANSFERRED = 'transferred', 'Transferred'
 
     student = models.ForeignKey(Student, on_delete=models.PROTECT, related_name='annual_enrollments')
     academic_class = models.ForeignKey(AcademicClass, on_delete=models.PROTECT, related_name='enrollments')
@@ -600,6 +622,8 @@ class AnnualEnrollment(models.Model):
     def clean(self):
         if self.student_id and self.academic_class_id and self.student.grade_level != self.academic_class.grade_level:
             raise ValidationError({'academic_class': 'The class grade must match the student grade.'})
+        if self.academic_class_id and not self.academic_class.is_active and self.status == self.Status.ACTIVE:
+            raise ValidationError({'academic_class': 'New active enrollments cannot be added to an archived class.'})
         if self.student_id and self.academic_class_id:
             duplicates = AnnualEnrollment.objects.filter(
                 student_id=self.student_id,
@@ -860,3 +884,184 @@ class AttendanceAlert(models.Model):
     kind = models.CharField(max_length=16, choices=Kind.choices)
     created_at = models.DateTimeField(auto_now_add=True)
     read = models.BooleanField(default=False)
+
+
+class SchoolPeriod(models.Model):
+    """The school's configurable active bell schedule, copied into each timetable version."""
+
+    class Kind(models.TextChoices):
+        TEACHING = 'teaching', 'Teaching'
+        BREAK = 'break', 'Break'
+        LUNCH = 'lunch', 'Lunch'
+        ASSEMBLY = 'assembly', 'Assembly'
+
+    name = models.CharField(max_length=48)
+    starts_at = models.TimeField()
+    ends_at = models.TimeField()
+    kind = models.CharField(max_length=16, choices=Kind.choices, default=Kind.TEACHING)
+    display_order = models.PositiveSmallIntegerField(default=1)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ['display_order', 'starts_at']
+        constraints = [models.UniqueConstraint(fields=['name'], condition=models.Q(is_active=True), name='unique_active_school_period_name')]
+
+    def __str__(self):
+        return f'{self.name} · {self.starts_at:%H:%M}–{self.ends_at:%H:%M}'
+
+    def clean(self):
+        errors = {}
+        if self.starts_at and self.ends_at and self.starts_at >= self.ends_at:
+            errors['ends_at'] = 'End time must be after start time.'
+        if self.is_active and self.starts_at and self.ends_at:
+            for other in SchoolPeriod.objects.filter(is_active=True).exclude(pk=self.pk):
+                if self.starts_at < other.ends_at and self.ends_at > other.starts_at:
+                    errors['starts_at'] = f'This time overlaps {other.name} ({other.starts_at:%H:%M}–{other.ends_at:%H:%M}).'
+                    break
+        if errors:
+            raise ValidationError(errors)
+
+
+class TimetableVersion(models.Model):
+    class State(models.TextChoices):
+        DRAFT = 'draft', 'Draft'
+        PUBLISHED = 'published', 'Published'
+
+    academic_class = models.ForeignKey(AcademicClass, on_delete=models.PROTECT, related_name='timetable_versions')
+    effective_from = models.DateField()
+    effective_to = models.DateField(null=True, blank=True)
+    state = models.CharField(max_length=12, choices=State.choices, default=State.DRAFT)
+    created_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='created_timetable_versions')
+    created_at = models.DateTimeField(auto_now_add=True)
+    published_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-effective_from', '-created_at']
+
+    def __str__(self):
+        return f'{self.academic_class} · {self.effective_from} ({self.get_state_display()})'
+
+    def clean(self):
+        if self.effective_from and self.effective_to and self.effective_to < self.effective_from:
+            raise ValidationError({'effective_to': 'End date must be on or after the start date.'})
+        if self.state == self.State.PUBLISHED and self.academic_class_id and self.effective_from:
+            for other in TimetableVersion.objects.filter(
+                academic_class_id=self.academic_class_id, state=self.State.PUBLISHED
+            ).exclude(pk=self.pk):
+                if _timetable_dates_overlap(self, other):
+                    raise ValidationError('This class already has a published timetable version covering these dates. Set non-overlapping effective dates first.')
+
+
+class TimetableVersionPeriod(models.Model):
+    """Immutable period snapshot belonging to a timetable version."""
+
+    class Kind(models.TextChoices):
+        TEACHING = 'teaching', 'Teaching'
+        BREAK = 'break', 'Break'
+        LUNCH = 'lunch', 'Lunch'
+        ASSEMBLY = 'assembly', 'Assembly'
+
+    version = models.ForeignKey(TimetableVersion, on_delete=models.CASCADE, related_name='periods')
+    name = models.CharField(max_length=48)
+    starts_at = models.TimeField()
+    ends_at = models.TimeField()
+    kind = models.CharField(max_length=16, choices=Kind.choices)
+    display_order = models.PositiveSmallIntegerField()
+
+    class Meta:
+        ordering = ['display_order', 'starts_at']
+        constraints = [models.UniqueConstraint(fields=['version', 'display_order'], name='unique_timetable_period_order')]
+
+    def __str__(self):
+        return f'{self.name} · {self.starts_at:%H:%M}–{self.ends_at:%H:%M}'
+
+
+class TimetableEntry(models.Model):
+    class Weekday(models.IntegerChoices):
+        MONDAY = 0, 'Monday'
+        TUESDAY = 1, 'Tuesday'
+        WEDNESDAY = 2, 'Wednesday'
+        THURSDAY = 3, 'Thursday'
+        FRIDAY = 4, 'Friday'
+        SATURDAY = 5, 'Saturday'
+        SUNDAY = 6, 'Sunday'
+
+    version = models.ForeignKey(TimetableVersion, on_delete=models.CASCADE, related_name='entries')
+    weekday = models.PositiveSmallIntegerField(choices=Weekday.choices)
+    period = models.ForeignKey(TimetableVersionPeriod, on_delete=models.PROTECT, related_name='entries')
+    class_subject = models.ForeignKey(ClassSubject, on_delete=models.PROTECT, related_name='timetable_entries')
+    teacher = models.ForeignKey(TeacherProfile, on_delete=models.PROTECT, related_name='timetable_entries')
+    subject_code_snapshot = models.CharField(max_length=16, blank=True)
+    subject_name_snapshot = models.CharField(max_length=200, blank=True)
+    teacher_name_snapshot = models.CharField(max_length=256, blank=True)
+    room = models.CharField(max_length=48, blank=True)
+
+    class Meta:
+        ordering = ['weekday', 'period__display_order', 'period__starts_at']
+        constraints = [models.UniqueConstraint(fields=['version', 'weekday', 'period'], name='unique_timetable_class_slot')]
+
+    @property
+    def teacher_label(self):
+        return self.teacher_name_snapshot or str(self.teacher)
+
+    @property
+    def subject_label(self):
+        return self.subject_name_snapshot or self.class_subject.subject.name
+
+    def save(self, *args, **kwargs):
+        if self.class_subject_id:
+            if not self.teacher_id:
+                self.teacher_id = self.class_subject.teacher_id
+            if not self.subject_code_snapshot:
+                self.subject_code_snapshot = self.class_subject.subject.code
+            if not self.subject_name_snapshot:
+                self.subject_name_snapshot = self.class_subject.subject.name
+            if not self.teacher_name_snapshot:
+                self.teacher_name_snapshot = str(self.teacher)
+        super().save(*args, **kwargs)
+
+    def clean(self):
+        errors = {}
+        if self.class_subject_id and not self.teacher_id:
+            self.teacher = self.class_subject.teacher
+        if self.version_id and self.period_id and self.period.version_id != self.version_id:
+            errors['period'] = 'Select a period from this timetable version.'
+        if self.version_id and self.class_subject_id and self.class_subject.academic_class_id != self.version.academic_class_id:
+            errors['class_subject'] = 'The subject and teacher must be assigned to this class.'
+        if self.class_subject_id and self.teacher_id and self.teacher_id != self.class_subject.teacher_id:
+            errors['class_subject'] = 'The selected teacher must match the class subject assignment.'
+        if self.period_id and self.period.kind != TimetableVersionPeriod.Kind.TEACHING:
+            errors['period'] = 'Lessons can only be assigned to teaching periods.'
+        if errors:
+            raise ValidationError(errors)
+        if not (self.version_id and self.period_id and self.class_subject_id):
+            return
+
+        same_version = TimetableEntry.objects.filter(version=self.version, weekday=self.weekday).exclude(pk=self.pk)
+        overlapping = [entry for entry in same_version.select_related('period') if _periods_overlap(self.period, entry.period)]
+        if overlapping:
+            raise ValidationError({'period': f'This class already has a lesson during {overlapping[0].period}.'})
+
+        candidates = TimetableEntry.objects.filter(
+            weekday=self.weekday,
+            period__starts_at__lt=self.period.ends_at,
+            period__ends_at__gt=self.period.starts_at,
+            version__state=TimetableVersion.State.PUBLISHED,
+        ).exclude(version=self.version).select_related('version', 'period', 'class_subject__teacher')
+        for other in candidates:
+            if not _timetable_dates_overlap(self.version, other.version):
+                continue
+            if other.teacher_id == self.teacher_id:
+                raise ValidationError({'class_subject': f'{self.teacher} is already teaching {other.class_subject.academic_class} at this time.'})
+            if self.room and other.room and self.room.casefold() == other.room.casefold():
+                raise ValidationError({'room': f'{self.room} is already assigned to {other.class_subject.academic_class} at this time.'})
+
+
+def _periods_overlap(left, right):
+    return left.starts_at < right.ends_at and left.ends_at > right.starts_at
+
+
+def _timetable_dates_overlap(left, right):
+    left_end = left.effective_to
+    right_end = right.effective_to
+    return (left_end is None or right.effective_from <= left_end) and (right_end is None or left.effective_from <= right_end)

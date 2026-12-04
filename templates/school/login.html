@@ -1,34 +1,61 @@
 {% extends "base.html" %}
 {% block site_footer %}
-<footer class="mt-auto w-full shrink-0 border-t border-white/20 bg-slate-950/45 py-4 text-center backdrop-blur-md">
-    <p class="text-xs font-medium tracking-wide text-white/80">Riverside <span class="mx-1.5 text-white/45">·</span> © {% now "Y" %}</p>
+<footer class="relative z-10 mt-auto w-full shrink-0 border-t border-white/10 bg-slate-950/35 py-4 text-center backdrop-blur-md">
+    <p class="text-xs font-medium tracking-wide text-white/65">Riverside High <span class="mx-1.5 text-white/35">·</span> Student Information System <span class="mx-1.5 text-white/35">·</span> © {% now "Y" %}</p>
 </footer>
 {% endblock %}
-{% block title %}Sign in · Riverside{% endblock %}
+{% block title %}Sign in · Riverside High{% endblock %}
 {% block body_class %}rh-login-bg flex min-h-screen flex-col antialiased{% endblock %}
-{% block main_inner_class %}flex w-full max-w-none flex-1 items-center justify-center px-4 py-8 sm:px-8 lg:px-12{% endblock %}
+{% block main_inner_class %}relative z-10 flex w-full max-w-none flex-1 items-center justify-center px-4 py-8 sm:px-8 lg:px-12{% endblock %}
 {% block content %}
-<div class="grid w-full max-w-7xl items-center lg:min-h-[70vh] lg:grid-cols-[1fr_430px] lg:gap-12">
-    <div class="flex flex-col items-center justify-center pb-8 text-center text-white lg:items-start lg:pb-0 lg:text-left">
-        <div class="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl border border-amber-300/55 bg-slate-950/45 text-lg font-semibold tracking-wide text-amber-100 shadow-lg shadow-slate-950/30 backdrop-blur-md" aria-hidden="true">R</div>
-        <h1 class="text-4xl font-bold tracking-tight drop-shadow-lg sm:text-5xl">
-            <span>Riverside</span>
-        </h1>
-    </div>
-    <div class="w-full max-w-[430px] justify-self-center lg:justify-self-end">
-        <div class="rounded-3xl border border-amber-300/45 bg-blue-950/55 p-7 text-white shadow-2xl shadow-slate-950/60 backdrop-blur-2xl sm:p-9">
-            <div class="mb-7 text-center">
-                <p class="rh-login-title text-sm font-semibold tracking-wide text-white/80">Sign in</p>
+<div class="grid w-full max-w-6xl items-center gap-10 lg:min-h-[68vh] lg:grid-cols-[minmax(0,1fr)_440px] lg:gap-16">
+    <section class="mx-auto w-full max-w-2xl text-center text-white lg:mx-0 lg:text-left" aria-labelledby="welcome-heading">
+        <div class="mb-7 inline-flex items-center gap-3 rounded-full border border-white/20 bg-slate-950/35 py-2 pl-2 pr-4 shadow-lg shadow-slate-950/15 backdrop-blur-md">
+            <span class="flex h-10 w-10 items-center justify-center rounded-full bg-amber-400 text-sm font-bold tracking-wide text-slate-950 shadow-md shadow-amber-950/20" aria-hidden="true">RH</span>
+            <span class="text-left leading-tight"><span class="block text-sm font-semibold tracking-wide">Riverside High</span><span class="mt-0.5 block text-[11px] text-white/65">Student Information System</span></span>
+        </div>
+        <p class="mb-3 text-xs font-semibold uppercase tracking-[0.24em] text-amber-200">A community built to grow</p>
+        <h1 id="welcome-heading" class="font-display text-4xl font-semibold leading-[1.12] tracking-tight drop-shadow-lg sm:text-5xl lg:text-6xl">Learning opens<br class="hidden sm:block"> new horizons.</h1>
+        <p class="mx-auto mt-5 max-w-lg text-base leading-relaxed text-white/80 drop-shadow-sm lg:mx-0 sm:text-lg">Your school day, progress, and community—all together in one place.</p>
+        <div class="mt-8 hidden items-center gap-3 text-sm text-white/75 lg:flex">
+            <span class="flex h-8 w-8 items-center justify-center rounded-full border border-amber-200/40 bg-white/10 text-amber-200" aria-hidden="true">
+                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="m5 12 4 4L19 6"/></svg>
+            </span>
+            <span>A welcoming place for students, teachers, and families</span>
+        </div>
+    </section>
+
+    <section class="w-full max-w-[440px] justify-self-center lg:justify-self-end" aria-labelledby="signin-heading">
+        <div class="rounded-[1.75rem] border border-white/20 bg-slate-950/65 p-7 text-white shadow-2xl shadow-slate-950/50 backdrop-blur-2xl sm:p-9">
+            <div class="mb-7">
+                <p class="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-amber-200">Welcome back</p>
+                <h2 id="signin-heading" class="font-display text-3xl font-semibold tracking-tight text-white">Sign in to your account</h2>
+                <p class="mt-2 text-sm leading-relaxed text-white/65">Use the username and password provided by your school.</p>
             </div>
             <form method="post" class="space-y-5" novalidate>
                 {% csrf_token %}
                 {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
-                {% if form.non_field_errors %}<div class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">{% for err in form.non_field_errors %}<p>{{ err }}</p>{% endfor %}</div>{% endif %}
-                <div><label for="{{ form.username.id_for_label }}" class="mb-1.5 block text-sm font-semibold text-white/90">Username</label>{{ form.username }}{% if form.username.errors %}<p class="mt-1.5 text-sm text-red-300">{% for e in form.username.errors %}{{ e }}{% endfor %}</p>{% endif %}</div>
-                <div><label for="{{ form.password.id_for_label }}" class="mb-1.5 block text-sm font-semibold text-white/90">Password</label>{{ form.password }}{% if form.password.errors %}<p class="mt-1.5 text-sm text-red-300">{% for e in form.password.errors %}{{ e }}{% endfor %}</p>{% endif %}</div>
-                <button type="submit" class="rh-btn-primary rh-login-submit w-full justify-center py-3.5 text-sm font-semibold shadow-lg">Sign in</button>
+                {% if form.non_field_errors %}<div class="rounded-xl border border-red-300/30 bg-red-950/45 px-4 py-3 text-sm text-red-100" role="alert">{% for err in form.non_field_errors %}<p>{{ err }}</p>{% endfor %}</div>{% endif %}
+                <div>
+                    <label for="{{ form.username.id_for_label }}" class="mb-2 block text-sm font-medium text-white/90">Username</label>
+                    {{ form.username }}
+                    {% if form.username.errors %}<p class="mt-1.5 text-sm text-red-300">{% for e in form.username.errors %}{{ e }}{% endfor %}</p>{% endif %}
+                </div>
+                <div>
+                    <label for="{{ form.password.id_for_label }}" class="mb-2 block text-sm font-medium text-white/90">Password</label>
+                    {{ form.password }}
+                    {% if form.password.errors %}<p class="mt-1.5 text-sm text-red-300">{% for e in form.password.errors %}{{ e }}{% endfor %}</p>{% endif %}
+                </div>
+                <button type="submit" class="rh-btn-primary rh-login-submit group mt-1 w-full justify-center gap-2.5 rounded-xl py-3.5 text-sm font-semibold shadow-lg">
+                    <span>Sign in</span>
+                    <svg class="h-4 w-4 transition-transform group-hover:translate-x-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12h15m-6-6 6 6-6 6"/></svg>
+                </button>
             </form>
+            <div class="mt-6 flex items-start gap-2.5 border-t border-white/10 pt-5 text-xs leading-relaxed text-white/55">
+                <svg class="mt-0.5 h-4 w-4 shrink-0 text-amber-200/80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2Zm10-11V7a4 4 0 0 0-8 0v3h8Z"/></svg>
+                <p>Your account is protected. Contact the school office if you need help signing in.</p>
+            </div>
         </div>
-    </div>
+    </section>
 </div>
 {% endblock %}

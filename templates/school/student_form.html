@@ -22,4 +22,23 @@
         <a href="{% url 'school:student_list' %}" class="rh-btn-secondary">Cancel</a>
     </div>
 </form>
+{% if not object %}
+<script>
+(() => {
+    const gradeField = document.getElementById('id_grade_level');
+    const classField = document.getElementById('id_academic_class');
+    if (!gradeField || !classField) return;
+    const filterClasses = () => {
+        const prefix = `Grade ${gradeField.value} ·`;
+        for (const option of classField.options) {
+            if (!option.value) continue;
+            option.hidden = !option.textContent.startsWith(prefix);
+            if (option.hidden && option.selected) classField.value = '';
+        }
+    };
+    gradeField.addEventListener('change', filterClasses);
+    filterClasses();
+})();
+</script>
+{% endif %}
 {% endblock %}

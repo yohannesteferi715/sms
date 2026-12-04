@@ -13,7 +13,7 @@ from django.views.generic import CreateView, DeleteView, DetailView, ListView, U
 
 from ..academic import student_semester_report
 from ..forms import StudentAdminCreateForm, StudentForm, StudentPortalAccountForm
-from ..models import AcademicTerm, Student, User
+from ..models import AcademicTerm, AnnualEnrollment, Student, User
 from .access import ensure_staff_not_student, resolve_academic_term
 from .mixins import AdminMixin
 
@@ -162,6 +162,14 @@ class StudentCreateView(AdminMixin, CreateView):
             )
             student.user = portal_user
             student.save()
+            if d.get('academic_class'):
+                annual_enrollment = AnnualEnrollment(
+                    student=student,
+                    academic_class=d['academic_class'],
+                    status=AnnualEnrollment.Status.ACTIVE,
+                )
+                annual_enrollment.full_clean()
+                annual_enrollment.save()
         messages.success(
             self.request,
             'Student saved. They can sign in with the portal username and password you set.',

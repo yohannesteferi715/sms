@@ -235,8 +235,12 @@ class AdminCreationAndStudentRegistrationTests(TestCase):
             reverse('school:admin_set_password', kwargs={'user_pk': student.user_id}),
         )
 
-    def test_non_superuser_admin_can_create_admin_but_not_reset_superuser(self):
+    def test_non_superuser_admin_cannot_create_admin_or_see_create_button(self):
         self.client.force_login(self.school_admin)
+        self.assertEqual(self.client.get(reverse('school:admin_add')).status_code, 404)
+        list_response = self.client.get(reverse('school:admin_list'))
+        self.assertEqual(list_response.status_code, 200)
+        self.assertNotContains(list_response, reverse('school:admin_add'))
         resp = self.client.post(
             reverse('school:admin_add'),
             {
@@ -248,11 +252,8 @@ class AdminCreationAndStudentRegistrationTests(TestCase):
                 'password2': 'Qw8@mNp3!vBt64',
             },
         )
-        self.assertRedirects(resp, reverse('school:admin_list'))
-        second = User.objects.get(username='secondadmin')
-        self.assertEqual(second.role, User.Role.ADMIN)
-        self.assertFalse(second.is_superuser)
-        self.assertFalse(second.is_staff)
+        self.assertEqual(resp.status_code, 404)
+        self.assertFalse(User.objects.filter(username='secondadmin').exists())
 
         su_reset = self.client.get(
             reverse('school:admin_set_password', kwargs={'user_pk': self.superuser.pk})
@@ -260,7 +261,7 @@ class AdminCreationAndStudentRegistrationTests(TestCase):
         self.assertEqual(su_reset.status_code, 404)
 
     def test_admin_create_validation_errors(self):
-        self.client.force_login(self.school_admin)
+        self.client.force_login(self.superuser)
         dup_resp = self.client.post(
             reverse('school:admin_add'),
             {

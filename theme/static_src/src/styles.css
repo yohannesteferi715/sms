@@ -247,14 +247,60 @@
 
   /* ——— Misc ——— */
   .rh-login-bg {
+    position: relative;
+    isolation: isolate;
     background-color: #0b1b35;
     background-image:
-      linear-gradient(90deg, rgb(5 18 43 / 0.38) 0%, rgb(8 25 54 / 0.20) 48%, rgb(8 22 47 / 0.28) 100%),
+      radial-gradient(ellipse 42% 60% at 0% 0%, rgb(245 158 11 / 0.16), transparent 70%),
+      radial-gradient(ellipse 42% 60% at 100% 100%, rgb(245 158 11 / 0.14), transparent 70%),
       url('/static/images/login-courtyard.png');
     background-position: center;
     background-repeat: no-repeat;
     background-size: cover;
     background-attachment: fixed;
+  }
+
+  .rh-login-bg::before {
+    position: fixed;
+    z-index: 0;
+    inset: 0;
+    background: rgb(2 5 12 / 0.52);
+    backdrop-filter: blur(2px);
+    content: "";
+    pointer-events: none;
+  }
+
+  .rh-login-bg > main,
+  .rh-login-bg > footer {
+    position: relative;
+    z-index: 1;
+  }
+
+  .rh-login-bg .rh-input {
+    @apply border-slate-300/25 bg-slate-950/35 text-white placeholder:text-slate-300/70 focus:border-amber-300 focus:ring-amber-300/30;
+  }
+
+  .rh-login-title {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+  }
+
+  .rh-login-title::before,
+  .rh-login-title::after {
+    width: 2.5rem;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, #fbbf24);
+    content: "";
+  }
+
+  .rh-login-title::after {
+    transform: rotate(180deg);
+  }
+
+  .rh-login-bg .rh-login-submit {
+    @apply bg-gradient-to-r from-amber-400 to-yellow-500 text-slate-950 shadow-amber-500/25 hover:from-amber-300 hover:to-yellow-400 focus-visible:ring-amber-300 focus-visible:ring-offset-0;
   }
 
   .rh-pill {

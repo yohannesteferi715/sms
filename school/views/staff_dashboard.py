@@ -88,5 +88,7 @@ def dashboard(request):
 def staff_schedule(request):
     if request.user.is_student_user:
         return redirect('school:my_schedule')
+    if request.user.is_school_admin:
+        return redirect('school:admin_timetable')
     sections = ordered_sections_for_schedule(sections_for_user(request.user))
     return render(request, 'school/staff_schedule.html', {'sections': sections})

@@ -1,6 +1,6 @@
 from django import forms
 
-from ..models import Student, User
+from ..models import AcademicClass, Student, User
 from .common import input_class, validate_password_pair
 
 
@@ -47,6 +47,14 @@ class StudentForm(forms.ModelForm):
 class StudentAdminCreateForm(StudentForm):
     """New students: roster fields plus portal login (only administrators use this form)."""
 
+    academic_class = forms.ModelChoiceField(
+        label='Assign to class',
+        queryset=AcademicClass.objects.none(),
+        required=False,
+        help_text='Optional. Select the student’s section for this academic year.',
+        widget=forms.Select(attrs={'class': input_class()}),
+    )
+
     portal_username = forms.CharField(
         label='Portal username',
         max_length=150,
@@ -85,8 +93,29 @@ class StudentAdminCreateForm(StudentForm):
             raise forms.ValidationError('That username is already taken.')
         return u
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        classes = AcademicClass.objects.filter(is_active=True).order_by('-school_year', 'grade_level', 'section_code')
+        grade = self.data.get('grade_level') if self.is_bound else None
+        if grade and str(grade).isdigit():
+            classes = classes.filter(grade_level=grade)
+        self.fields['academic_class'].queryset = classes
+        self.fields['academic_class'].label_from_instance = lambda item: (
+            f'Grade {item.grade_level} · {item.section_code} · {item.school_year}'
+        )
+        self.order_fields([
+            'student_id', 'first_name', 'last_name', 'email', 'gender', 'date_of_birth',
+            'grade_level', 'academic_class', 'enrollment_date', 'guardian_name',
+            'guardian_phone', 'address', 'notes', 'portal_username', 'password1', 'password2',
+        ])
+
     def clean(self):
         data = super().clean()
+        academic_class = data.get('academic_class')
+        if academic_class and data.get('grade_level') != academic_class.grade_level:
+            self.add_error('academic_class', 'Choose a class from the student’s grade.')
+        elif academic_class and academic_class.enrollments.filter(status='active').count() >= academic_class.max_students:
+            self.add_error('academic_class', 'This class has reached its enrollment capacity.')
         candidate = User(
             username=data.get('portal_username', ''),
             first_name=data.get('first_name', ''),

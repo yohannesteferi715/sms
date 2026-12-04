@@ -10,10 +10,12 @@
     <div class="flex flex-wrap items-center gap-2">
         {% if user.is_school_admin %}
         <a href="{% url 'analytics:dashboard' %}" class="rh-btn-sky-soft">Analytics &amp; Reports</a>
+        <a href="{% url 'school:admin_timetable' %}" class="rh-btn-secondary">Timetable management</a>
         <a href="{% url 'school:student_add' %}" class="rh-btn-emerald-soft">Add Student</a>
-        <a href="{% url 'school:section_add' %}" class="rh-btn-primary">New Class</a>
+        <a href="{% url 'school:academic_class_list' %}" class="rh-btn-primary">Class management</a>
         {% else %}
         <a href="{% url 'school:staff_schedule' %}" class="rh-btn-sky-soft">My Schedule</a>
+        <a href="{% url 'school:teacher_timetable' %}" class="rh-btn-secondary">My Teaching Timetable</a>
         <a href="{% url 'school:section_list' %}" class="rh-btn-primary">My Classes</a>
         {% endif %}
     </div>

@@ -36,7 +36,7 @@ def annual_result(enrollment):
                 {'assessment_type': rule.assessment_type, 'points': mark_by_rule[rule.pk].points if mark_by_rule.get(rule.pk) else None, 'max_points': rule.max_points}
                 for rule in rules
             ])
-        subject_avg = (semester_totals[0] + semester_totals[1]) / 2 if all(
+        subject_avg = (semester_totals[0] + semester_totals[1]) / 2 if len(semester_totals) == 2 and all(
             value is not None for value in semester_totals
         ) else None
         rows.append({

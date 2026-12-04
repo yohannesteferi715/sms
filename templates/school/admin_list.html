@@ -4,9 +4,13 @@
 <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
     <div>
         <h1 class="text-3xl font-bold text-slate-900">School administrators</h1>
-        <p class="text-slate-600">Accounts allowed to register students, manage classes, and add administrators</p>
+        <p class="text-slate-600">Accounts that help manage students, classes, and school operations</p>
     </div>
+    {% if user.is_superuser %}
     <a href="{% url 'school:admin_add' %}" class="rh-btn-primary">Add administrator</a>
+    {% else %}
+    <p class="text-sm text-slate-500">Only a superadmin can create administrator accounts.</p>
+    {% endif %}
 </div>
 
 <div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">

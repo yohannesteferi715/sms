@@ -122,6 +122,9 @@ If `admin` already exists, the command may **skip** creating the admin user and 
 - **Academic class** — Grade 1–12 homeroom section for one school year (e.g. Grade 8B).
 - **Class subject** — Subject and assigned teacher attached to one academic class. The subject list is class-specific and remains attached to its year for historical records.
 - **Annual enrollment** — Student registered once in an academic class for the full year; the student's subjects are inherited from that class.
+- **School period** — Configurable bell-schedule period with a name, start/end times, type, and display order.
+- **Timetable version** — A dated draft or published weekly schedule for one academic class. Published versions snapshot period times, subject names, and assigned teachers so older schedules remain readable.
+- **Timetable entry** — A weekday lesson attached to a version's period and one of that class's subject/teacher assignments, with an optional room.
 - **Academic term** — One of exactly two semesters in a school year (1st Semester and 2nd Semester).
 - **Assessment type** — Configurable label for assignments (e.g. Homework, Quiz, Final); used for grouping and reporting, not for different grading rules.
 - **Assessment rule / mark** — Per class subject and semester assessment type with configurable maximum points; one mark per annual enrollment and rule.
@@ -165,12 +168,23 @@ If `admin` already exists, the command may **skip** creating the admin user and 
 
 The Grade 1–12 annual structure is managed from the **Annual academics** menu: create an **Academic class** for each year/grade/section, add its **Class subjects** with teacher assignments, then create **Annual enrollments**. Add exactly two semesters through `/academic/terms/` (or the setup-semesters action), configure **Assessment rules** for each class subject and semester, and set **Promotion rules** for the year. At year end, update the student's grade and set the prior enrollment to Promoted or Repeating before creating the next year's enrollment. A student receives the subjects attached to their annual class enrollment; no per-subject registration is needed. Changing class subjects should be done on the relevant year's class so prior years remain intact.
 
-### 7.5 Communication and discipline
+**Class management** (`/academic/classes/`) accepts any section name for each grade and year; section counts and labels are not fixed. Open a class to use its **Overview**, **Students**, **Subjects**, **Teachers**, **Timetable**, **Assessments**, and **Results** tabs. Add a student directly from the class roster or choose a class while creating a student. To transfer a student, edit their active annual enrollment and select the destination section in the same grade and year; the previous enrollment is marked **Transferred** and retained in history. To promote a student, update the prior enrollment status, update the student's grade, and add an enrollment for the next year's class.
+
+### 7.5 Class timetables
+
+- Configure the daily bell schedule at `/academic/timetable/periods/`. Teaching periods, breaks, lunch, and assembly are supported; period times are copied into each timetable version.
+- Open **Timetable management** at `/academic/timetable/`, choose a Grade 1–12 class, and create a draft. A draft copies the latest published version when one exists.
+- Add lessons by weekday and teaching period. Select a subject/teacher assignment already attached to that class; optionally add a room. The system blocks class overlaps, teacher overlaps, and simultaneous use of the same room.
+- Set the version's effective dates and choose **Publish timetable**. A new version cannot overlap another published version for the same class. Adjust the old version's end date before publishing a replacement.
+- Academic classes can be archived from their edit page after active students have been moved or their enrollment statuses updated. Archived classes retain history and cannot receive new active enrollments or timetable drafts.
+- The management page filters current published entries by year, grade, section, teacher, and weekday, and offers class, teacher, and school-wide views.
+
+### 7.6 Communication and discipline
 
 - **Announcements:** `/announcements/` — choose staff visibility; optionally show to students; pin; expiry.
 - **Incidents:** `/incidents/` — create and track discipline records; filter open items from the dashboard.
 
-### 7.6 Dashboard extras (admin)
+### 7.7 Dashboard extras (admin)
 
 - **Enrollment by grade** chart (when data exists)
 - **Chronic absence** list (students with many absences in a recent window — see attendance logic in the codebase)
@@ -184,7 +198,8 @@ The Grade 1–12 annual structure is managed from the **Annual academics** menu:
 ### 8.1 Daily navigation
 
 - **Dashboard** (`/`): overview, announcements, quick links to **your** sections, attendance and grades shortcuts.
-- **Schedule** (`/schedule/`): your sections ordered by period.
+- **Schedule** (`/schedule/`): legacy class sections ordered by period.
+- **My Teaching Timetable** (`/teaching/timetable/`): published annual-class lessons assigned to you. Open a lesson for its active roster, assessment/homework links, and prior class-session attendance records.
 - **Classes** (`/sections/`): list of sections; open your class for detail.
 
 ### 8.2 Roster
@@ -232,6 +247,7 @@ Typical URLs:
 |-----|---------|
 | `/my/` | Dashboard: classes, messages, school dates, recent published grades |
 | `/my/schedule/` | Period-ordered schedule |
+| `/my/timetable/` | Published timetable for the student's active annual class enrollment |
 | `/my/transcript/` | Full transcript-style view (published scores; unpublished may show as pending) |
 | `/my/class/<enrollment_id>/` | One class: grades by assessment type, attendance summary, materials link if handout exists |
 
@@ -385,8 +401,15 @@ Root app name: **`school:`** (except analytics **`analytics:`**).
 | `/login/` | `school:login` | |
 | `/my/` | `school:my_dashboard` | Student portal |
 | `/sections/` | `school:section_list` | |
+| `/academic/classes/` | `school:academic_class_list` | Dynamic class and section management |
+| `/academic/classes/<id>/` | `school:academic_class_detail` | Class workspace tabs |
 | `/sections/<id>/attendance/` | `school:section_attendance` | |
 | `/sections/<id>/assignments/` | `school:section_assignments` | |
+| `/academic/timetable/` | `school:admin_timetable` | Timetable filters and class/teacher/school views |
+| `/academic/timetable/periods/` | `school:period_list` | Configure daily periods |
+| `/academic/timetable/classes/<id>/` | `school:class_timetable` | Draft, publish, and browse class timetable history |
+| `/teaching/timetable/` | `school:teacher_timetable` | Teacher's effective published timetable |
+| `/my/timetable/` | `school:student_timetable` | Student's automatically selected class timetable |
 | `/assignments/<id>/grades/` | `school:assignment_grades` | Grade grid |
 | `/analytics/` | `analytics:dashboard` | Admin only |
 | `/admin/` | Django admin | |
