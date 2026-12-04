@@ -665,6 +665,7 @@ class AssessmentMark(models.Model):
     enrollment = models.ForeignKey(AnnualEnrollment, on_delete=models.PROTECT, related_name='marks')
     assessment_rule = models.ForeignKey(AssessmentRule, on_delete=models.PROTECT, related_name='marks')
     points = models.DecimalField(max_digits=7, decimal_places=2, null=True, blank=True)
+    is_finalized = models.BooleanField(default=False, help_text='Only finalized marks are used for official result generation.')
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
@@ -698,6 +699,47 @@ class PromotionRule(models.Model):
 
     def __str__(self):
         return f'Promotion rules ({self.school_year})'
+
+
+class OfficialResultRoster(models.Model):
+    """Immutable, administrator-generated snapshot of one class result roster."""
+
+    class ResultType(models.TextChoices):
+        SEMESTER = 'semester', 'Semester result'
+        ANNUAL = 'annual', 'Annual result'
+
+    academic_class = models.ForeignKey(AcademicClass, on_delete=models.PROTECT, related_name='official_result_rosters')
+    result_type = models.CharField(max_length=12, choices=ResultType.choices)
+    term = models.ForeignKey(AcademicTerm, null=True, blank=True, on_delete=models.PROTECT, related_name='official_result_rosters')
+    version = models.PositiveIntegerField()
+    generated_by = models.ForeignKey(User, on_delete=models.PROTECT, related_name='generated_result_rosters')
+    generated_at = models.DateTimeField(auto_now_add=True)
+    published = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ['-generated_at', '-version']
+        constraints = [
+            models.UniqueConstraint(fields=['academic_class', 'result_type', 'term', 'version'], condition=models.Q(term__isnull=False), name='unique_official_result_roster_term_version'),
+            models.UniqueConstraint(fields=['academic_class', 'result_type', 'version'], condition=models.Q(term__isnull=True), name='unique_official_result_roster_annual_version'),
+        ]
+
+    def __str__(self):
+        label = self.term.name if self.term_id else 'Annual'
+        return f'{self.academic_class} · {label} · v{self.version}'
+
+
+class OfficialStudentResult(models.Model):
+    """Saved student-level result data belonging to an immutable roster version."""
+
+    roster = models.ForeignKey(OfficialResultRoster, on_delete=models.PROTECT, related_name='student_results')
+    enrollment = models.ForeignKey(AnnualEnrollment, on_delete=models.PROTECT, related_name='official_results')
+    overall_average = models.DecimalField(max_digits=7, decimal_places=2, null=True, blank=True)
+    status = models.CharField(max_length=16, blank=True)
+    subject_results = models.JSONField(default=list)
+
+    class Meta:
+        ordering = ['enrollment__student__last_name', 'enrollment__student__first_name']
+        constraints = [models.UniqueConstraint(fields=['roster', 'enrollment'], name='unique_student_result_per_roster')]
 
 
 class AnnualLearningTask(models.Model):

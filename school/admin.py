@@ -158,8 +158,8 @@ class AssessmentRuleAdmin(admin.ModelAdmin):
 
 @admin.register(AssessmentMark)
 class AssessmentMarkAdmin(admin.ModelAdmin):
-    list_display = ('enrollment', 'assessment_rule', 'points', 'updated_at')
-    list_filter = ('assessment_rule__term', 'assessment_rule__assessment_type')
+    list_display = ('enrollment', 'assessment_rule', 'points', 'is_finalized', 'updated_at')
+    list_filter = ('is_finalized', 'assessment_rule__term', 'assessment_rule__assessment_type')
 
 
 @admin.register(PromotionRule)

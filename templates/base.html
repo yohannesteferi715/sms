@@ -170,6 +170,8 @@
                 <span>Assess Types</span>
             </a>
             <div class="px-3 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Annual academics</div>
+            <a href="{% url 'school:result_management' %}" class="{% if 'result_' in url_name or 'transcript_search' == url_name %}rh-sidebar-link-active{% else %}rh-sidebar-link{% endif %}">Result management</a>
+            <a href="{% url 'school:transcript_search' %}" class="rh-sidebar-link">Student transcripts</a>
             <a href="{% url 'school:admin_timetable' %}" class="rh-sidebar-link">Timetable management</a>
             <a href="{% url 'school:class_subject_list' %}" class="rh-sidebar-link">Class subjects &amp; teachers</a>
             <a href="{% url 'school:annual_enrollment_list' %}" class="rh-sidebar-link">Annual enrollments</a>

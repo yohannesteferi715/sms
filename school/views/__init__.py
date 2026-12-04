@@ -79,6 +79,10 @@ from .learning_tasks import (
     teacher_task_edit, teacher_task_list, teacher_task_submissions,
 )
 from .annual_attendance import student_annual_attendance, teacher_annual_attendance
+from .official_results import (
+    official_result_pdf, official_result_roster, official_student_transcript_pdf,
+    result_management, student_official_results, transcript_search,
+)
 from .portal import my_class_detail, my_dashboard, my_grade_response, my_schedule, my_transcript, teacher_assessments
 from .sections import (
     SectionCreateView,
@@ -123,6 +127,8 @@ from .teachers import TeacherDetailView, TeacherListView, teacher_create, teache
 __all__ = [
     'student_history', 'student_learning_tasks', 'student_result_pdf', 'student_results', 'student_task_detail', 'submission_download', 'teacher_task_delete',
     'student_annual_attendance', 'teacher_annual_attendance',
+    'official_result_pdf', 'official_result_roster', 'official_student_transcript_pdf',
+    'result_management', 'student_official_results', 'transcript_search',
     'teacher_task_edit', 'teacher_task_list', 'teacher_task_submissions',
     'AcademicClassCreateView', 'AcademicClassDeleteView', 'AcademicClassListView', 'AcademicClassUpdateView',
     'academic_class_detail',

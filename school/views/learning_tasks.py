@@ -200,7 +200,7 @@ def student_history(request):
     return render(request, 'school/student_annual_history.html', {'student': student, 'enrollments': enrollments})
 
 
-def _result_pdf(lines):
+def _result_pdf(lines, school_mark=False):
     """Create a small dependency-free, multi-page PDF using standard Helvetica."""
     safe_lines = []
     for line in lines:
@@ -213,7 +213,10 @@ def _result_pdf(lines):
     objects.append(f'<< /Type /Pages /Kids [{kids}] /Count {len(pages)} >>'.encode())
     for page_index, page_lines in enumerate(pages):
         page_id, content_id = 3 + page_index*2, 4 + page_index*2
-        commands = ['BT', '/F1 10 Tf', '50 760 Td', '14 TL']
+        commands = []
+        if school_mark and page_index == 0:
+            commands.extend(['q', '0.12 0.22 0.55 rg', '548 746 36 30 re f', 'Q', 'BT', '/F1 11 Tf', '556 756 Td', '(RH) Tj', 'ET'])
+        commands.extend(['BT', '/F1 10 Tf', '50 760 Td', '14 TL'])
         for line in page_lines:
             escaped = line.replace('\\', '\\\\').replace('(', '\\(').replace(')', '\\)')
             commands.append(f'({escaped}) Tj T*')

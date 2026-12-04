@@ -9,7 +9,6 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
 from ..academic import letter_grade, student_semester_report
-from ..annual_results import annual_result
 from ..models import (
     AcademicTerm,
     Announcement,
@@ -22,6 +21,8 @@ from ..models import (
     Grade,
     GradeFeedbackNotification,
     ClassSubject,
+    OfficialResultRoster,
+    OfficialStudentResult,
 )
 from .access import calendar_events_for_user, require_portal_student, resolve_academic_term
 
@@ -172,7 +173,11 @@ def my_dashboard(request):
             (item for item in annual_enrollments if item.status == AnnualEnrollment.Status.ACTIVE),
             annual_enrollments[0] if annual_enrollments else None,
         )
-    annual_results = annual_result(annual_enrollment) if annual_enrollment else None
+    annual_results = OfficialStudentResult.objects.filter(
+        enrollment=annual_enrollment,
+        roster__result_type=OfficialResultRoster.ResultType.ANNUAL,
+        roster__published=True,
+    ).select_related('roster').order_by('-roster__generated_at').first() if annual_enrollment else None
     return render(
         request,
         'school/my_dashboard.html',
@@ -291,10 +296,18 @@ def teacher_assessments(request):
         status=AnnualEnrollment.Status.ACTIVE,
     ).select_related('student').order_by('student__last_name', 'student__first_name') if selected_offering else AnnualEnrollment.objects.none()
     if request.method == 'POST' and selected_offering and selected_term:
+        finalize_marks = request.user.is_school_admin and 'finalize_marks' in request.POST
         for enrollment in enrollments:
             for rule in rules:
-                raw = request.POST.get(f'mark_{enrollment.pk}_{rule.pk}', '').strip()
+                field_name = f'mark_{enrollment.pk}_{rule.pk}'
+                raw = request.POST.get(field_name, '').strip()
                 mark, _ = AssessmentMark.objects.get_or_create(enrollment=enrollment, assessment_rule=rule)
+                if mark.is_finalized and not request.user.is_school_admin:
+                    if field_name not in request.POST:
+                        continue
+                    if raw != (str(mark.points) if mark.points is not None else ''):
+                        messages.error(request, 'A finalized mark cannot be changed without administrator authorization.')
+                        return redirect(f"{request.path}?class_subject={selected_offering.pk}&term={selected_term.pk}")
                 mark.points = raw or None
                 try:
                     mark.full_clean()
@@ -302,10 +315,22 @@ def teacher_assessments(request):
                 except (ValidationError, ValueError):
                     messages.error(request, f'Invalid mark for {enrollment.student} · {rule.assessment_type}.')
                     return redirect(f"{request.path}?class_subject={selected_offering.pk}&term={selected_term.pk}")
+        if finalize_marks:
+            saved_marks = AssessmentMark.objects.filter(enrollment__in=enrollments, assessment_rule__in=rules)
+            if saved_marks.count() != enrollments.count() * rules.count() or saved_marks.filter(points__isnull=True).exists():
+                messages.error(request, 'Complete every student mark before finalizing this class subject and semester.')
+                return redirect(f"{request.path}?class_subject={selected_offering.pk}&term={selected_term.pk}")
+            saved_marks.update(is_finalized=True)
+            messages.success(request, 'All marks for this subject and semester are finalized for official results.')
+            return redirect(f"{request.path}?class_subject={selected_offering.pk}&term={selected_term.pk}")
         messages.success(request, 'Assessment marks saved.')
         return redirect(f"{request.path}?class_subject={selected_offering.pk}&term={selected_term.pk}")
     marks = {
         (mark.enrollment_id, mark.assessment_rule_id): mark.points
+        for mark in AssessmentMark.objects.filter(enrollment__in=enrollments, assessment_rule__in=rules)
+    }
+    finalized_marks = {
+        (mark.enrollment_id, mark.assessment_rule_id): mark.is_finalized
         for mark in AssessmentMark.objects.filter(enrollment__in=enrollments, assessment_rule__in=rules)
     }
     class_performance = []
@@ -319,7 +344,7 @@ def teacher_assessments(request):
         })
     mark_rows = [
         {'enrollment': enrollment, 'cells': [
-            {'rule': rule, 'value': marks.get((enrollment.pk, rule.pk))} for rule in rules
+            {'rule': rule, 'value': marks.get((enrollment.pk, rule.pk)), 'finalized': finalized_marks.get((enrollment.pk, rule.pk), False)} for rule in rules
         ]}
         for enrollment in enrollments
     ]
@@ -328,6 +353,7 @@ def teacher_assessments(request):
         'terms': terms, 'selected_term': selected_term, 'rules': rules,
         'enrollments': enrollments, 'mark_rows': mark_rows,
         'class_performance': class_performance,
+        'can_finalize_marks': request.user.is_school_admin,
     })
 
 @login_required

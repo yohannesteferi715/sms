@@ -169,7 +169,7 @@ def academic_class_detail(request, pk):
     results = []
     if tab == 'results':
         results = [
-            {'enrollment': enrollment, 'result': annual_result(enrollment)}
+            {'enrollment': enrollment, 'result': annual_result(enrollment, finalized_only=True)}
             for enrollment in enrollments
         ]
     return render(request, 'school/academic_class_detail.html', {

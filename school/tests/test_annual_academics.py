@@ -131,7 +131,12 @@ class AnnualAcademicStructureTests(TestCase):
 
     def test_student_portal_shows_annual_subject_results(self):
         for rule, points in zip(self.rules, (8, 32, 9, 31)):
-            AssessmentMark.objects.create(enrollment=self.enrollment, assessment_rule=rule, points=Decimal(points))
+            AssessmentMark.objects.create(enrollment=self.enrollment, assessment_rule=rule, points=Decimal(points), is_finalized=True)
+        admin = User.objects.create_user(username='annual_result_admin', password='pass', role=User.Role.ADMIN)
+        self.client.force_login(admin)
+        self.client.post(reverse('school:result_management'), {
+            'academic_class': self.academic_class.pk, 'result_type': 'annual', 'action': 'generate',
+        })
         self.client.force_login(self.student_user)
         response = self.client.get(reverse('school:my_dashboard'))
         self.assertContains(response, 'Annual enrollment and results')
@@ -156,12 +161,10 @@ class AnnualAcademicStructureTests(TestCase):
         submission = LearningTaskSubmission.objects.get(task=task, enrollment=self.enrollment)
         self.assertEqual(submission.text_response, 'Finished the exercises.')
 
-    def test_result_pdf_is_scoped_to_student(self):
+    def test_students_cannot_download_official_result_or_transcript_pdf(self):
         self.client.force_login(self.student_user)
-        response = self.client.get(reverse('school:student_result_pdf', kwargs={'enrollment_pk': self.enrollment.pk}))
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(response['Content-Type'], 'application/pdf')
-        self.assertTrue(response.content.startswith(b'%PDF-1.4'))
+        response = self.client.get(f'/my/results/{self.enrollment.pk}/download/')
+        self.assertEqual(response.status_code, 404)
 
     def test_teacher_task_publication_notifies_only_its_class(self):
         other_student = Student.objects.create(student_id='AN-002', first_name='Other', last_name='Class', grade_level=8)

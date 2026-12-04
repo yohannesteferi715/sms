@@ -170,6 +170,8 @@ The Grade 1–12 annual structure is managed from the **Annual academics** menu:
 
 **Class management** (`/academic/classes/`) accepts any section name for each grade and year; section counts and labels are not fixed. Open a class to use its **Overview**, **Students**, **Subjects**, **Teachers**, **Timetable**, **Assessments**, and **Results** tabs. Add a student directly from the class roster or choose a class while creating a student. To transfer a student, edit their active annual enrollment and select the destination section in the same grade and year; the previous enrollment is marked **Transferred** and retained in history. To promote a student, update the prior enrollment status, update the student's grade, and add an enrollment for the next year's class.
 
+**Official results:** Teachers enter assessment marks from `/assessments/marks/`; an administrator uses **Save and finalize marks** once the class subject and semester are complete. Only finalized marks feed official generation. Administrators use **Result management** (`/academic/results/`) to preview and generate semester or annual class rosters. Missing marks or missing promotion rules block generation. Every successful generation saves and publishes an immutable version with the generating administrator and timestamp; regenerating creates a new version while retaining prior versions. The roster can be printed or downloaded as PDF. **Student transcripts** (`/academic/results/transcripts/`) search the student's published annual result history and generate a PDF. Official PDFs include the physical verification notice and blank school signature and stamp lines.
+
 ### 7.5 Class timetables
 
 - Configure the daily bell schedule at `/academic/timetable/periods/`. Teaching periods, breaks, lunch, and assembly are supported; period times are copied into each timetable version.
@@ -251,11 +253,11 @@ Typical URLs:
 | `/my/transcript/` | Full transcript-style view (published scores; unpublished may show as pending) |
 | `/my/class/<enrollment_id>/` | One class: grades by assessment type, attendance summary, materials link if handout exists |
 
-The dashboard also shows annual-class enrollment, each subject's two semester totals and assessment marks, annual subject averages, the overall average using the class's actual subject count, and the configured final PASS/FAIL decision. Older annual enrollments remain selectable after promotion.
+The dashboard shows annual-class enrollment and the latest published annual result snapshot when one exists. Students can use **Academic Results** to view published semester and annual snapshots for any of their annual enrollments. These screens are read-only; students cannot generate or download official rosters or transcripts. Older annual enrollments remain selectable after promotion.
 
 Students **cannot** access staff sections, grade grids, or analytics.
 
-The student sidebar also links to **Assignments**, **Homework**, **Academic Results**, and **Academic History**. Task lists are filtered to the student's annual class enrollments and can be filtered by academic year. A task may accept a text response or PDF/image/Word attachment when submissions are enabled. Academic Results lists each annual enrollment and allows a PDF download; only completed years with all configured results and a promotion rule show a final PASS/FAIL status. New-task, approaching-deadline, and graded-submission notices are shown on the relevant task page.
+The student sidebar also links to **Assignments**, **Homework**, **Academic Results**, and **Academic History**. Task lists are filtered to the student's annual class enrollments and can be filtered by academic year. A task may accept a text response or PDF/image/Word attachment when submissions are enabled. Academic Results lists only published official result snapshots; the final annual PASS/FAIL status uses the configured promotion rules. New-task, approaching-deadline, and graded-submission notices are shown on the relevant task page.
 
 ---
 

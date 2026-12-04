@@ -40,24 +40,21 @@
             <p class="text-sm text-slate-600">{{ annual_enrollment.academic_class }} · Registered for the full academic year</p>
         </div>
         {% if annual_enrollments|length > 1 %}<form method="get"><label class="sr-only" for="annual-enrollment-select">Academic year</label><select id="annual-enrollment-select" name="annual_enrollment" class="rh-select text-sm" onchange="this.form.submit()">{% for item in annual_enrollments %}<option value="{{ item.pk }}" {% if item.pk == annual_enrollment.pk %}selected{% endif %}>{{ item.academic_class.school_year }} · {{ item.academic_class }}</option>{% endfor %}</select></form>{% endif %}
-        {% if annual_results.rows.0.semesters %}<label class="text-sm text-slate-600">Results view <select id="annual-semester-filter" class="rh-select ml-1 text-sm"><option value="all">Both semesters</option>{% for semester in annual_results.rows.0.semesters %}<option value="{{ forloop.counter0 }}">{{ semester.term.name }}</option>{% endfor %}</select></label>{% endif %}
         <div class="text-right">
             {% if annual_results.overall_average is not None %}<p class="text-xl font-bold text-indigo-700">{{ annual_results.overall_average|floatformat:1 }}%</p>{% endif %}
             <p class="text-sm font-semibold {% if annual_results.status == 'PASSED' %}text-emerald-700{% elif annual_results.status == 'FAILED' %}text-rose-700{% else %}text-slate-500{% endif %}">{% if annual_results.status %}{{ annual_results.status }}{% else %}Annual decision pending{% endif %}</p>
         </div>
     </div>
-    <div class="overflow-x-auto">
+    {% if annual_results %}<div class="overflow-x-auto">
         <table class="min-w-full text-left text-sm">
-            <thead class="border-b text-xs uppercase text-slate-500"><tr><th class="py-2 pr-4">Subject</th>{% for semester in annual_results.rows.0.semesters %}<th class="py-2 pr-4" data-annual-semester="{{ forloop.counter0 }}">{{ semester.term.name }}</th>{% endfor %}<th class="py-2">Annual average</th></tr></thead>
+            <thead class="border-b text-xs uppercase text-slate-500"><tr><th class="py-2 pr-4">Subject</th><th class="py-2 pr-4">Semester results</th><th class="py-2">Annual average</th></tr></thead>
             <tbody class="divide-y divide-slate-100">
-            {% for row in annual_results.rows %}
-                <tr><td class="py-2 pr-4 font-medium">{{ row.class_subject.subject.name }}</td>
-                {% for semester in row.semesters %}<td class="py-2 pr-4 align-top" data-annual-semester="{{ forloop.counter0 }}">{% if semester.total is not None %}<strong>{{ semester.total|floatformat:1 }}%</strong>{% else %}—{% endif %}<ul class="mt-1 text-xs text-slate-500">{% for assessment in semester.assessments %}<li>{{ assessment.assessment_type.name }}: {% if assessment.points is not None %}{{ assessment.points }}{% else %}—{% endif %} / {{ assessment.max_points }}</li>{% endfor %}</ul></td>{% endfor %}
-                <td class="py-2">{% if row.annual_average is not None %}{{ row.annual_average|floatformat:1 }}%{% else %}—{% endif %}</td></tr>
-            {% empty %}<tr><td colspan="4" class="py-3 text-slate-500">No subjects assigned yet.</td></tr>{% endfor %}
+            {% for row in annual_results.subject_results %}
+                <tr><td class="py-2 pr-4 font-medium">{{ row.subject }}</td><td class="py-2 pr-4">{% for semester in row.semesters %}<div>{{ semester.term }}: {% if semester.total != None %}{{ semester.total|floatformat:1 }}%{% else %}Pending{% endif %}</div>{% endfor %}</td><td class="py-2">{% if row.annual_average != None %}{{ row.annual_average|floatformat:1 }}%{% else %}—{% endif %}</td></tr>
+            {% empty %}<tr><td colspan="3" class="py-3 text-slate-500">No subjects are in this published result.</td></tr>{% endfor %}
             </tbody>
         </table>
-    </div>
+    </div>{% else %}<p class="text-sm text-slate-500">Official annual results have not been published for this academic year. You can review published semester results in <a href="{% url 'school:student_results' %}?enrollment={{ annual_enrollment.pk }}" class="font-semibold text-indigo-600">Academic Results</a>.</p>{% endif %}
 </section>
 {% endif %}
 

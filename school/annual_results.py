@@ -6,7 +6,7 @@ from decimal import Decimal
 from .models import AcademicTerm, AssessmentMark, PromotionRule
 
 
-def annual_result(enrollment):
+def annual_result(enrollment, finalized_only=False):
     """Return per-subject semester totals, annual averages, and promotion decision."""
     class_subjects = list(enrollment.academic_class.class_subjects.select_related('subject'))
     semesters = list(AcademicTerm.objects.filter(
@@ -19,11 +19,14 @@ def annual_result(enrollment):
         semester_totals = []
         semester_details = []
         for semester in semesters:
-            marks = list(AssessmentMark.objects.filter(
+            mark_query = AssessmentMark.objects.filter(
                 enrollment=enrollment,
                 assessment_rule__class_subject=offering,
                 assessment_rule__term=semester,
-            ).select_related('assessment_rule'))
+            )
+            if finalized_only:
+                mark_query = mark_query.filter(is_finalized=True)
+            marks = list(mark_query.select_related('assessment_rule'))
             rules = list(offering.assessment_rules.filter(term=semester))
             mark_by_rule = {mark.assessment_rule_id: mark for mark in marks}
             if not rules or any(mark_by_rule.get(rule.pk) is None or mark_by_rule[rule.pk].points is None for rule in rules):
@@ -33,7 +36,7 @@ def annual_result(enrollment):
                 total = sum((mark_by_rule[rule.pk].points for rule in rules), Decimal('0')) / maximum * Decimal('100') if maximum else None
             semester_totals.append(total)
             semester_details.append([
-                {'assessment_type': rule.assessment_type, 'points': mark_by_rule[rule.pk].points if mark_by_rule.get(rule.pk) else None, 'max_points': rule.max_points}
+                {'assessment_type': rule.assessment_type, 'points': mark_by_rule[rule.pk].points if mark_by_rule.get(rule.pk) else None, 'max_points': rule.max_points, 'finalized': bool(mark_by_rule.get(rule.pk) and mark_by_rule[rule.pk].is_finalized)}
                 for rule in rules
             ])
         subject_avg = (semester_totals[0] + semester_totals[1]) / 2 if len(semester_totals) == 2 and all(
