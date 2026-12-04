@@ -258,7 +258,7 @@ def _formal_transcript_pdf(student_name, student_id, records, generated_on=None)
         if value is None:
             return 'Pending'
         try:
-            return f'{float(value):.1f}%'
+            return f'{float(value):.1f} / 100'
         except (TypeError, ValueError):
             return ascii_text(value)
 
@@ -288,9 +288,7 @@ def _formal_transcript_pdf(student_name, student_id, records, generated_on=None)
         pages.append(commands)
 
     def subject_row_height(subject):
-        semesters = subject.get('semesters', [])
-        mark_count = max((len(semester.get('assessments', [])) for semester in semesters), default=0)
-        return max(32, 18 + mark_count * 9)
+        return 32
 
     def table_height(subjects):
         return 22 + sum(subject_row_height(subject) for subject in subjects) if subjects else 22 + 32
@@ -310,7 +308,7 @@ def _formal_transcript_pdf(student_name, student_id, records, generated_on=None)
             f'{x} {y_top - header_height} {sum(widths)} {header_height} re S',
         ])
         cursor = x
-        headers = ['SUBJECT', 'SEMESTER 1', 'SEMESTER 2', 'ANNUAL']
+        headers = ['SUBJECT', 'SEMESTER 1 /100', 'SEMESTER 2 /100', 'ANNUAL /100']
         for width, header in zip(widths, headers):
             commands.append(f'{cursor} {y_top - header_height} {width} {header_height} re S')
             commands.append(text_command(cursor + 6, y_top - 15, 9, header, bold=True))
@@ -342,15 +340,11 @@ def _formal_transcript_pdf(student_name, student_id, records, generated_on=None)
             subject_text_y = y + row_height - 13
             for index, line in enumerate(subject_lines[:2]):
                 commands.append(text_command(x + 6, subject_text_y - index * 10, 9, line))
-            for semester_index, (semester, cell_x, total_text) in enumerate((
-                (semesters[0] if len(semesters) > 0 else {}, x + widths[0], sem1_text),
-                (semesters[1] if len(semesters) > 1 else {}, x + widths[0] + widths[1], sem2_text),
-            )):
+            for cell_x, total_text in (
+                (x + widths[0], sem1_text),
+                (x + widths[0] + widths[1], sem2_text),
+            ):
                 commands.append(text_command(cell_x + 32, y + row_height - 13, 9, total_text, bold=True))
-                for mark_index, mark in enumerate(semester.get('assessments', [])):
-                    points = mark.get('points') if mark.get('points') is not None else '—'
-                    mark_line = f'{mark.get("type", "Mark")}: {points}/{mark.get("max_points", "—")}'
-                    commands.append(text_command(cell_x + 4, y + row_height - 24 - mark_index * 9, 6.5, mark_line))
             commands.append(text_command(x + widths[0] + widths[1] + widths[2] + 20, y + row_height - 13, 9, annual_text, bold=True))
 
         return y
