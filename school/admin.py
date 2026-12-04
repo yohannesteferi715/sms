@@ -12,7 +12,6 @@ from .models import (
     AttendancePolicy,
     AttendanceSession,
     Announcement,
-    AssessmentType,
     AssessmentMark,
     AssessmentRule,
     Assignment,
@@ -54,12 +53,6 @@ class TeacherProfileAdmin(admin.ModelAdmin):
 class SchoolCalendarEventAdmin(admin.ModelAdmin):
     list_display = ('event_date', 'title', 'audience', 'created_at')
     list_filter = ('audience', 'event_date')
-
-
-@admin.register(AssessmentType)
-class AssessmentTypeAdmin(admin.ModelAdmin):
-    list_display = ('name', 'sort_order')
-    ordering = ('sort_order', 'name')
 
 
 @admin.register(AcademicTerm)
@@ -148,12 +141,6 @@ class AnnualEnrollmentAdmin(admin.ModelAdmin):
     list_display = ('student', 'academic_class', 'status', 'enrolled_on')
     list_filter = ('academic_class__school_year', 'academic_class__grade_level', 'status')
     search_fields = ('student__student_id', 'student__first_name', 'student__last_name')
-
-
-@admin.register(AssessmentRule)
-class AssessmentRuleAdmin(admin.ModelAdmin):
-    list_display = ('class_subject', 'term', 'assessment_type', 'max_points')
-    list_filter = ('term__school_year', 'term', 'assessment_type')
 
 
 @admin.register(AssessmentMark)

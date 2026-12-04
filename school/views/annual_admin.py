@@ -12,11 +12,11 @@ from django.utils import timezone
 from django.views.generic import CreateView, DeleteView, ListView, UpdateView
 
 from ..forms.annual_forms import (
-    AcademicClassForm, AnnualEnrollmentForm, AssessmentRuleForm,
+    AcademicClassForm, AnnualEnrollmentForm,
     ClassSubjectForm, PromotionRuleForm,
 )
 from ..annual_results import annual_result
-from ..models import AcademicClass, AnnualEnrollment, AssessmentRule, ClassSubject, PromotionRule, TimetableVersion
+from ..models import AcademicClass, AnnualEnrollment, ClassSubject, PromotionRule, TimetableVersion
 from .mixins import AdminMixin
 
 
@@ -146,20 +146,12 @@ def academic_class_detail(request, pk):
         pk=pk,
     )
     tab = request.GET.get('tab', 'overview')
-    allowed_tabs = {'overview', 'students', 'subjects', 'teachers', 'timetable', 'assessments', 'results'}
+    allowed_tabs = {'overview', 'students', 'subjects', 'teachers', 'timetable', 'results'}
     if tab not in allowed_tabs:
         tab = 'overview'
     enrollments = academic_class.enrollments.select_related('student').order_by('status', 'student__last_name', 'student__first_name')
     offerings = list(academic_class.class_subjects.select_related('subject', 'teacher__user').order_by('subject__code'))
     active_enrollment_count = enrollments.filter(status=AnnualEnrollment.Status.ACTIVE).count()
-    rules = AssessmentRule.objects.filter(
-        class_subject__academic_class=academic_class
-    ).select_related('class_subject__subject', 'class_subject__teacher__user', 'term', 'assessment_type')
-    rules_by_offering = {offering.pk: [] for offering in offerings}
-    for rule in rules:
-        rules_by_offering[rule.class_subject_id].append(rule)
-    for offering in offerings:
-        offering.assessment_rules_for_class = rules_by_offering[offering.pk]
     today = timezone.localdate()
     versions = academic_class.timetable_versions.all()
     current_version = versions.filter(
@@ -181,13 +173,11 @@ def academic_class_detail(request, pk):
             ('subjects', 'Subjects'),
             ('teachers', 'Teachers'),
             ('timetable', 'Timetable'),
-            ('assessments', 'Assessments'),
             ('results', 'Results'),
         ],
         'enrollments': enrollments,
         'active_enrollment_count': active_enrollment_count,
         'offerings': offerings,
-        'rules': rules,
         'versions': versions,
         'current_version': current_version,
         'results': results,
@@ -302,42 +292,6 @@ class AnnualEnrollmentUpdateView(AnnualAdminUpdateView):
 class AnnualEnrollmentDeleteView(AnnualAdminDeleteView):
     model = AnnualEnrollment
     page_title, list_route = 'Remove annual enrollment', 'school:annual_enrollment_list'
-
-
-class AssessmentRuleListView(AnnualAdminListView):
-    model = AssessmentRule
-    context_object_name = 'items'
-    queryset = AssessmentRule.objects.select_related('class_subject__academic_class', 'class_subject__subject', 'term', 'assessment_type')
-    page_title = 'Assessment rules and maximum marks'
-    add_route, edit_route, delete_route = 'school:assessment_rule_add', 'school:assessment_rule_edit', 'school:assessment_rule_delete'
-
-
-class AssessmentRuleCreateView(AnnualAdminCreateView):
-    model, form_class = AssessmentRule, AssessmentRuleForm
-    page_title, list_route = 'Create assessment rule', 'school:assessment_rule_list'
-
-    def get_initial(self):
-        initial = super().get_initial()
-        class_subject_id = self.request.GET.get('class_subject')
-        if class_subject_id:
-            initial['class_subject'] = class_subject_id
-        return initial
-
-    def get_success_url(self):
-        return reverse('school:academic_class_detail', kwargs={'pk': self.object.class_subject.academic_class_id})
-
-
-class AssessmentRuleUpdateView(AnnualAdminUpdateView):
-    model, form_class = AssessmentRule, AssessmentRuleForm
-    page_title, list_route = 'Edit assessment rule', 'school:assessment_rule_list'
-
-    def get_success_url(self):
-        return reverse('school:academic_class_detail', kwargs={'pk': self.object.class_subject.academic_class_id})
-
-
-class AssessmentRuleDeleteView(AnnualAdminDeleteView):
-    model = AssessmentRule
-    page_title, list_route = 'Delete assessment rule', 'school:assessment_rule_list'
 
 
 class PromotionRuleListView(AnnualAdminListView):

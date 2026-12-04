@@ -9,12 +9,14 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
 from ..academic import letter_grade, student_semester_report
+from ..annual_results import STANDARD_COMPONENTS
 from ..models import (
     AcademicTerm,
     Announcement,
     AnnualEnrollment,
     AssessmentMark,
     AssessmentRule,
+    AssessmentType,
     Assignment,
     AttendanceRecord,
     Enrollment,
@@ -291,7 +293,20 @@ def teacher_assessments(request):
     if selected_offering:
         terms = AcademicTerm.objects.filter(school_year=selected_offering.academic_class.school_year).order_by('sort_order', 'starts_on')
         selected_term = terms.filter(pk=request.GET.get('term') or request.POST.get('term')).first()
-    rules = AssessmentRule.objects.filter(class_subject=selected_offering, term=selected_term).select_related('assessment_type') if selected_offering and selected_term else AssessmentRule.objects.none()
+    rules = []
+    if selected_offering and selected_term:
+        for sort_order, (name, maximum) in enumerate(STANDARD_COMPONENTS.items(), start=1):
+            assessment_type, _ = AssessmentType.objects.get_or_create(name=name, defaults={'sort_order': sort_order})
+            rule, _ = AssessmentRule.objects.get_or_create(
+                class_subject=selected_offering,
+                term=selected_term,
+                assessment_type=assessment_type,
+                defaults={'max_points': maximum},
+            )
+            if rule.max_points != maximum:
+                rule.max_points = maximum
+                rule.save(update_fields=['max_points'])
+            rules.append(rule)
     enrollments = AnnualEnrollment.objects.filter(
         academic_class=selected_offering.academic_class,
         status=AnnualEnrollment.Status.ACTIVE,
@@ -332,6 +347,7 @@ def teacher_assessments(request):
             return redirect(f"{request.path}?class_subject={selected_offering.pk}&term={selected_term.pk}")
         messages.success(request, 'Assessment marks saved.')
         return redirect(f"{request.path}?class_subject={selected_offering.pk}&term={selected_term.pk}")
+    rules = list(rules)
     marks = {
         (mark.enrollment_id, mark.assessment_rule_id): mark.points
         for mark in AssessmentMark.objects.filter(enrollment__in=enrollments, assessment_rule__in=rules)

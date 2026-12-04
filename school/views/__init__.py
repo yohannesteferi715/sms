@@ -29,7 +29,6 @@ from .academic_admin import (
 from .annual_admin import (
     AcademicClassCreateView, AcademicClassDeleteView, AcademicClassListView, AcademicClassUpdateView, academic_class_detail,
     AnnualEnrollmentCreateView, AnnualEnrollmentDeleteView, AnnualEnrollmentListView, AnnualEnrollmentUpdateView,
-    AssessmentRuleCreateView, AssessmentRuleDeleteView, AssessmentRuleListView, AssessmentRuleUpdateView,
     ClassSubjectCreateView, ClassSubjectDeleteView, ClassSubjectListView, ClassSubjectUpdateView,
     PromotionRuleCreateView, PromotionRuleDeleteView, PromotionRuleListView, PromotionRuleUpdateView,
 )
@@ -135,7 +134,6 @@ __all__ = [
     'AcademicClassCreateView', 'AcademicClassDeleteView', 'AcademicClassListView', 'AcademicClassUpdateView',
     'academic_class_detail',
     'AnnualEnrollmentCreateView', 'AnnualEnrollmentDeleteView', 'AnnualEnrollmentListView', 'AnnualEnrollmentUpdateView',
-    'AssessmentRuleCreateView', 'AssessmentRuleDeleteView', 'AssessmentRuleListView', 'AssessmentRuleUpdateView',
     'ClassSubjectCreateView', 'ClassSubjectDeleteView', 'ClassSubjectListView', 'ClassSubjectUpdateView',
     'PromotionRuleCreateView', 'PromotionRuleDeleteView', 'PromotionRuleListView', 'PromotionRuleUpdateView',
     'AcademicTermCreateView',

@@ -61,7 +61,7 @@ SUBJECTS = [
 ]
 
 ASSESSMENTS = [
-    ('Coursework', Decimal('20.00')),
+    ('Exercise', Decimal('20.00')),
     ('Midterm', Decimal('30.00')),
     ('Final Exam', Decimal('50.00')),
 ]

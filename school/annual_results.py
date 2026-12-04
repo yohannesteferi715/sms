@@ -6,6 +6,9 @@ from decimal import Decimal
 from .models import AcademicTerm, AssessmentMark, PromotionRule
 
 
+STANDARD_COMPONENTS = {'Exercise': Decimal('20.00'), 'Midterm': Decimal('30.00'), 'Final Exam': Decimal('50.00')}
+
+
 def annual_result(enrollment, finalized_only=False):
     """Return per-subject semester totals, annual averages, and promotion decision."""
     class_subjects = list(enrollment.academic_class.class_subjects.select_related('subject'))
@@ -27,13 +30,21 @@ def annual_result(enrollment, finalized_only=False):
             if finalized_only:
                 mark_query = mark_query.filter(is_finalized=True)
             marks = list(mark_query.select_related('assessment_rule'))
-            rules = list(offering.assessment_rules.filter(term=semester))
+            rules = list(
+                offering.assessment_rules.filter(term=semester, assessment_type__name__in=STANDARD_COMPONENTS)
+                .select_related('assessment_type')
+            )
+            rules.sort(key=lambda rule: list(STANDARD_COMPONENTS).index(rule.assessment_type.name))
             mark_by_rule = {mark.assessment_rule_id: mark for mark in marks}
-            if not rules or any(mark_by_rule.get(rule.pk) is None or mark_by_rule[rule.pk].points is None for rule in rules):
+            if len(rules) != len(STANDARD_COMPONENTS) or any(
+                rule.max_points != STANDARD_COMPONENTS[rule.assessment_type.name]
+                or mark_by_rule.get(rule.pk) is None
+                or mark_by_rule[rule.pk].points is None
+                for rule in rules
+            ):
                 total = None
             else:
-                maximum = sum((rule.max_points for rule in rules), Decimal('0'))
-                total = sum((mark_by_rule[rule.pk].points for rule in rules), Decimal('0')) / maximum * Decimal('100') if maximum else None
+                total = sum((mark_by_rule[rule.pk].points for rule in rules), Decimal('0'))
             semester_totals.append(total)
             semester_details.append([
                 {'assessment_type': rule.assessment_type, 'points': mark_by_rule[rule.pk].points if mark_by_rule.get(rule.pk) else None, 'max_points': rule.max_points, 'finalized': bool(mark_by_rule.get(rule.pk) and mark_by_rule[rule.pk].is_finalized)}
