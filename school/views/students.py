@@ -174,7 +174,7 @@ class StudentCreateView(AdminMixin, CreateView):
                 annual_enrollment.save()
         messages.success(
             self.request,
-            f'Student registered with ID {student.student_id}. They can sign in with the portal username and password you set.',
+            f'Student registered with ID {student.student_id}. Their portal account is active; they can sign in using the username and password entered during registration.',
         )
         return redirect(self.success_url)
 

@@ -66,7 +66,7 @@ class StudentAdminCreateForm(StudentForm):
     portal_username = forms.CharField(
         label='Portal username',
         max_length=150,
-        help_text='The student will use this to sign in to the student portal.',
+        help_text='Enter the username the student will use to sign in.',
         widget=forms.TextInput(
             attrs={
                 'class': input_class(),

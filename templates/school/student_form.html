@@ -3,7 +3,7 @@
 {% block content %}
 <h1 class="mb-6 text-3xl font-bold text-slate-900">{% if object %}Edit student{% else %}New student{% endif %}</h1>
     {% if not object %}
-<p class="mb-4 max-w-2xl text-sm text-slate-600">A unique student ID is generated automatically when you leave Student ID blank. Set a portal username and password so the student can sign in. Only school administrators can add students.</p>
+<p class="mb-4 max-w-2xl text-sm text-slate-600">A student ID is generated automatically when left blank. Enter a portal username and password for the student; the portal account is activated when you save. Only school administrators can add students.</p>
 {% endif %}
 <form method="post" class="max-w-2xl space-y-4 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
     {% csrf_token %}
