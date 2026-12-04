@@ -88,6 +88,11 @@ class OfficialResultWorkflowTests(TestCase):
         self.assertIn(b'physically signed and verified', pdf.content)
         transcript = self.client.get(reverse('school:official_student_transcript_pdf', args=[self.student.pk]))
         self.assertEqual(transcript['Content-Type'], 'application/pdf')
+        self.assertIn(b'OFFICIAL STUDENT TRANSCRIPT', transcript.content)
+        self.assertIn(b'SUBJECT', transcript.content)
+        self.assertIn(b'SEMESTER 1', transcript.content)
+        self.assertIn(b'SEMESTER 2', transcript.content)
+        self.assertIn(b'ANNUAL', transcript.content)
         self.assertIn(b'OFFICIAL NOTICE', transcript.content)
 
         self.client.force_login(self.teacher_user)

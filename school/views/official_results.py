@@ -15,7 +15,7 @@ from ..models import (
     AcademicClass, AcademicTerm, AnnualEnrollment, OfficialResultRoster,
     OfficialStudentResult, PromotionRule, Student,
 )
-from .learning_tasks import _result_pdf
+from .learning_tasks import _formal_transcript_pdf, _result_pdf
 
 
 OFFICIAL_NOTICE = (
@@ -257,27 +257,38 @@ def official_student_transcript_pdf(request, student_pk):
     for record in transcript_query:
         records_by_class.setdefault(record.roster.academic_class_id, record)
     records = sorted(records_by_class.values(), key=lambda record: record.roster.academic_class.school_year)
-    lines = [
-        'RH  |  RIVERSIDE HIGH SCHOOL', 'OFFICIAL STUDENT TRANSCRIPT',
-        f'Student: {student.full_name} · ID: {student.student_id}',
-        f'Generated: {date.today().isoformat()}', '',
-    ]
+    transcript_records = []
     for record in records:
         academic_class = record.roster.academic_class
-        lines.append(f'{academic_class.school_year} · Grade {academic_class.grade_level}{academic_class.section_code} · Enrollment {record.enrollment.get_status_display()} · {record.status or "Pending"} · Average {record.overall_average if record.overall_average is not None else "Pending"}')
+        subjects = []
         for subject in record.subject_results:
-            lines.append(f'  {subject["subject"]}: {subject.get("annual_average") or "Pending"}')
+            semesters = []
             for semester in subject.get('semesters', []):
-                lines.append(f'    {semester["term"]}: {semester["total"] if semester["total"] is not None else "Pending"}')
-                for mark in semester.get('assessments', []):
-                    lines.append(f'      {mark["type"]}: {mark["points"] if mark["points"] is not None else "Pending"} / {mark["max_points"]}')
-    lines += ['', 'OFFICIAL NOTICE', OFFICIAL_NOTICE, '',
-              'Prepared by: ______________________________',
-              'Checked by: _______________________________',
-              'Authorized School Office Signature: _______________________________',
-              'Official School Stamp: _______________________________',
-              'Date: ______________________________']
-    response = HttpResponse(_result_pdf(lines, school_mark=True), content_type='application/pdf')
+                semesters.append({
+                    'term': semester.get('term'),
+                    'total': semester.get('total'),
+                    'assessments': semester.get('assessments', []),
+                })
+            subjects.append({
+                'subject': subject.get('subject', ''),
+                'semesters': semesters,
+                'annual_average': subject.get('annual_average'),
+            })
+        average = record.overall_average
+        transcript_records.append({
+            'academic_class': academic_class,
+            'enrollment_status': record.enrollment.get_status_display(),
+            'status': record.status or 'Pending',
+            'average': f'{average:.1f}%' if average is not None else 'Pending',
+            'subjects': subjects,
+        })
+    pdf_bytes = _formal_transcript_pdf(
+        student.full_name,
+        student.student_id,
+        transcript_records,
+        generated_on=date.today().isoformat(),
+    )
+    response = HttpResponse(pdf_bytes, content_type='application/pdf')
     response['Content-Disposition'] = f'attachment; filename="transcript-{student.student_id}.pdf"'
     return response
 

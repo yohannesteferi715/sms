@@ -239,6 +239,216 @@ def _result_pdf(lines, school_mark=False):
     return bytes(output)
 
 
+def _formal_transcript_pdf(student_name, student_id, records, generated_on=None):
+    """Create an official-style, dependency-free PDF with formal transcript tables."""
+    def ascii_text(value):
+        return unicodedata.normalize('NFKD', str(value)).encode('ascii', 'ignore').decode('ascii')
+
+    def escape(value):
+        return ascii_text(value).replace('\\', '\\\\').replace('(', '\\(').replace(')', '\\)')
+
+    def text_command(x, y, size, text, bold=False):
+        font = 'F2' if bold else 'F1'
+        return f'BT /{font} {size} Tf {x} {y} Td ({escape(text)}) Tj ET'
+
+    def wrap_text(value, width):
+        return textwrap.wrap(ascii_text(value), width=width) or ['']
+
+    def score_text(value):
+        if value is None:
+            return 'Pending'
+        try:
+            return f'{float(value):.1f}%'
+        except (TypeError, ValueError):
+            return ascii_text(value)
+
+    generated_on = generated_on or date.today().isoformat()
+    pages = []
+    commands = []
+
+    def start_page():
+        nonlocal commands
+        commands = []
+        commands.extend([
+            '0 0 0 rg',
+            '50 738 36 30 re S',
+            'BT /F2 11 Tf 58 748 Td (RH) Tj ET',
+            text_command(98, 754, 10, 'RIVERSIDE HIGH SCHOOL', bold=True),
+            text_command(98, 740, 8, 'Official Academic Record'),
+            '0 0 0 rg',
+            text_command(306, 754, 15, 'OFFICIAL STUDENT TRANSCRIPT', bold=True),
+            text_command(306, 740, 8, f'Student: {student_name}'),
+            text_command(306, 728, 8, f'Student ID: {student_id}'),
+            text_command(306, 716, 8, f'Generated: {generated_on}'),
+            '0 0 0 RG',
+            '50 704 512 2 re f',
+        ])
+
+    def finish_page():
+        pages.append(commands)
+
+    def subject_row_height(subject):
+        semesters = subject.get('semesters', [])
+        mark_count = max((len(semester.get('assessments', [])) for semester in semesters), default=0)
+        return max(32, 18 + mark_count * 9)
+
+    def table_height(subjects):
+        return 22 + sum(subject_row_height(subject) for subject in subjects) if subjects else 22 + 32
+
+    def draw_table(y_top, subjects):
+        x = 50
+        widths = [220, 110, 110, 72]
+        header_height = 22
+
+        # Header
+        commands.extend([
+            '0.12 0.22 0.46 rg',
+            f'{x} {y_top - header_height} {sum(widths)} {header_height} re f',
+            '1 1 1 rg',
+            '0 0 0 RG',
+            '1 w',
+            f'{x} {y_top - header_height} {sum(widths)} {header_height} re S',
+        ])
+        cursor = x
+        headers = ['SUBJECT', 'SEMESTER 1', 'SEMESTER 2', 'ANNUAL']
+        for width, header in zip(widths, headers):
+            commands.append(f'{cursor} {y_top - header_height} {width} {header_height} re S')
+            commands.append(text_command(cursor + 6, y_top - 15, 9, header, bold=True))
+            cursor += width
+        commands.append('0 0 0 rg')
+
+        y = y_top - header_height
+        if not subjects:
+            subjects = [{'subject': 'No subjects in this published annual result.', 'semesters': [], 'annual_average': None}]
+        for subject in subjects:
+            semesters = subject.get('semesters', [])
+            sem1 = semesters[0].get('total') if len(semesters) > 0 else None
+            sem2 = semesters[1].get('total') if len(semesters) > 1 else None
+            annual = subject.get('annual_average')
+            row_height = subject_row_height(subject)
+
+            sem1_text = score_text(sem1)
+            sem2_text = score_text(sem2)
+            annual_text = score_text(annual)
+
+            y -= row_height
+            cursor = x
+            commands.extend(['0 0 0 RG', '1 w'])
+            for width in widths:
+                commands.append(f'{cursor} {y} {width} {row_height} re S')
+                cursor += width
+
+            subject_lines = wrap_text(subject.get('subject', ''), 34)
+            subject_text_y = y + row_height - 13
+            for index, line in enumerate(subject_lines[:2]):
+                commands.append(text_command(x + 6, subject_text_y - index * 10, 9, line))
+            for semester_index, (semester, cell_x, total_text) in enumerate((
+                (semesters[0] if len(semesters) > 0 else {}, x + widths[0], sem1_text),
+                (semesters[1] if len(semesters) > 1 else {}, x + widths[0] + widths[1], sem2_text),
+            )):
+                commands.append(text_command(cell_x + 32, y + row_height - 13, 9, total_text, bold=True))
+                for mark_index, mark in enumerate(semester.get('assessments', [])):
+                    points = mark.get('points') if mark.get('points') is not None else '—'
+                    mark_line = f'{mark.get("type", "Mark")}: {points}/{mark.get("max_points", "—")}'
+                    commands.append(text_command(cell_x + 4, y + row_height - 24 - mark_index * 9, 6.5, mark_line))
+            commands.append(text_command(x + widths[0] + widths[1] + widths[2] + 20, y + row_height - 13, 9, annual_text, bold=True))
+
+        return y
+
+    start_page()
+    y = 690
+
+    for record in records:
+        academic_class = record['academic_class']
+        subjects = record['subjects']
+        needed_height = table_height(subjects)
+        if y - needed_height - 34 < 90:
+            finish_page()
+            start_page()
+            y = 690
+
+        heading = (
+            f"{academic_class.school_year}  |  Grade {academic_class.grade_level}"
+            f"{academic_class.section_code}  |  Enrollment: {record['enrollment_status']}"
+        )
+        commands.append(text_command(50, y, 11, heading, bold=True))
+        meta = f"Result status: {record['status']}  |  Overall average: {record['average']}"
+        commands.append(text_command(50, y - 12, 9, meta))
+        y -= 34
+        y = draw_table(y, subjects)
+        y -= 18
+
+    if not records:
+        commands.append(text_command(50, y, 10, 'NO PUBLISHED ANNUAL RESULTS', bold=True))
+        y -= 34
+        y = draw_table(y, [])
+        y -= 18
+
+    # Final notice and authorization area.
+    if y < 132:
+        finish_page()
+        start_page()
+        y = 690
+
+    commands.append('0 0 0 RG')
+    commands.append('1 w')
+    commands.append(f'50 {y - 62} 512 62 re S')
+    commands.append(text_command(58, y - 14, 9, 'OFFICIAL NOTICE', bold=True))
+    notice_lines = wrap_text(
+        'This document is generated electronically by the school management system. '
+        'It is not considered an officially certified document until physically signed '
+        'and verified by the authorized school office.',
+        100,
+    )
+    notice_y = y - 28
+    for line in notice_lines[:4]:
+        commands.append(text_command(58, notice_y, 8, line))
+        notice_y -= 9
+
+    signature_y = y - 86
+    commands.append(text_command(50, signature_y, 9, 'Prepared by: __________________________'))
+    commands.append(text_command(306, signature_y, 9, 'Checked by: __________________________'))
+    commands.append(text_command(50, signature_y - 18, 9, 'Authorized School Office Signature: __________________________'))
+    commands.append(text_command(306, signature_y - 18, 9, 'Official School Stamp: __________________'))
+    commands.append(text_command(50, signature_y - 36, 9, 'Date: __________________'))
+    finish_page()
+
+    pages = pages or [[]]
+    objects = [b'', b'<< /Type /Catalog /Pages 2 0 R >>']
+    kids = ' '.join(f'{3 + i * 2} 0 R' for i in range(len(pages)))
+    objects.append(f'<< /Type /Pages /Kids [{kids}] /Count {len(pages)} >>'.encode())
+
+    regular_font_id = 3 + len(pages) * 2
+    bold_font_id = regular_font_id + 1
+    for page_index, page_commands in enumerate(pages):
+        page_id = 3 + page_index * 2
+        content_id = page_id + 1
+        stream = '\n'.join(page_commands).encode('ascii')
+        resources = (
+            f'/Font << /F1 {regular_font_id} 0 R /F2 {bold_font_id} 0 R >>'
+        )
+        objects.append(
+            f'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] '
+            f'/Resources << {resources} >> /Contents {content_id} 0 R >>'.encode()
+        )
+        objects.append(b'<< /Length %d >>\nstream\n' % len(stream) + stream + b'\nendstream')
+
+    objects.append(b'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>')
+    objects.append(b'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>')
+
+    output = bytearray(b'%PDF-1.4\n')
+    offsets = [0]
+    for index, obj in enumerate(objects[1:], start=1):
+        offsets.append(len(output))
+        output.extend(f'{index} 0 obj\n'.encode() + obj + b'\nendobj\n')
+    xref = len(output)
+    output.extend(f'xref\n0 {len(objects)}\n0000000000 65535 f \n'.encode())
+    for offset in offsets[1:]:
+        output.extend(f'{offset:010d} 00000 n \n'.encode())
+    output.extend(f'trailer\n<< /Size {len(objects)} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF'.encode())
+    return bytes(output)
+
+
 @login_required
 def student_result_pdf(request, enrollment_pk):
     student, response = require_portal_student(request)
