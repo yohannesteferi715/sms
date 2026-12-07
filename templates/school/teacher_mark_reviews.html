@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Mark reviews · Riverside High{% endblock %}
+{% block content %}
+<div class="rh-page-header">
+    <div>
+        <p class="rh-eyebrow">Teaching</p>
+        <h1 class="rh-page-title">Mark reviews</h1>
+        <p class="rh-page-subtitle">Investigate disputed marks, record resolutions, and keep a full audit history of every change.</p>
+    </div>
+    {% if reviews %}<span class="rh-pill">{{ reviews|length }} review{{ reviews|length|pluralize }}</span>{% endif %}
+</div>
+
+<form method="get" class="mb-5 flex flex-wrap items-end gap-4">
+    <label class="text-sm font-medium">Class subject<select name="class_subject" class="rh-select mt-1 w-full min-w-72" onchange="this.form.submit()">{% for offering in offerings %}<option value="{{ offering.pk }}" {% if selected_offering.pk == offering.pk %}selected{% endif %}>{{ offering.academic_class.school_year }} · {{ offering.academic_class }} · {{ offering.subject.name }}</option>{% endfor %}</select></label>
+    <label class="text-sm font-medium">Status<select name="status" class="rh-select mt-1 w-full min-w-56" onchange="this.form.submit()">{% for value, label in status_filters %}<option value="{{ value }}" {% if status_filter == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+</form>
+
+{% if not offerings %}
+<div class="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50/60 py-12 text-center">
+    <p class="text-sm font-medium text-slate-600">No class subjects are assigned to you yet</p>
+    <p class="mt-1 text-xs text-slate-400">Once you are assigned to a subject, disputed marks will appear here.</p>
+</div>
+{% elif reviews %}
+<div class="space-y-4">
+{% for review in reviews %}
+<div class="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-slate-50 px-4 py-3">
+        <div>
+            <p class="text-sm font-semibold text-slate-900">{{ review.mark.enrollment.student }}</p>
+            <p class="text-xs text-slate-500">{{ review.mark.assessment_rule.assessment_type.name }} · {{ review.mark.assessment_rule.term.name }} · mark {{ review.mark.points|floatformat:2 }} / {{ review.mark.assessment_rule.max_points|floatformat:2 }}</p>
+        </div>
+        {% if review.status == 'approved' %}<span class="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200/80">{{ review.get_status_display }}</span>
+        {% elif review.status == 'accepted' %}<span class="rounded-full bg-sky-50 px-3 py-1 text-xs font-semibold text-sky-700 ring-1 ring-sky-200/80">{{ review.get_status_display }}</span>
+        {% elif review.status == 'submitted' %}<span class="rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700 ring-1 ring-indigo-200/80">{{ review.get_status_display }}</span>
+        {% elif review.status == 'under_review' %}<span class="rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800 ring-1 ring-amber-200/80">{{ review.get_status_display }}</span>
+        {% elif review.status == 'draft' %}<span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600 ring-1 ring-slate-200">{{ review.get_status_display }}</span>
+        {% else %}<span class="rounded-full bg-rose-50 px-3 py-1 text-xs font-semibold text-rose-700 ring-1 ring-rose-200/80">{{ review.get_status_display }}</span>{% endif %}
+    </div>
+    <div class="space-y-3 px-4 py-4">
+        {% if review.student_reason %}<p class="text-sm text-rose-700"><span class="font-medium">Student reason:</span> {{ review.student_reason }}</p>{% endif %}
+        {% if review.teacher_comment %}<p class="text-sm text-slate-700"><span class="font-medium">Teacher note:</span> {{ review.teacher_comment }}</p>{% endif %}
+        {% if review.resolution_note %}<p class="text-sm text-slate-700"><span class="font-medium">Resolution:</span> {{ review.resolution_note }}</p>{% endif %}
+
+        <div class="flex flex-wrap items-end gap-3">
+            {% if review.status == 'rejected' %}
+            <form method="post" class="flex flex-wrap items-end gap-2">{% csrf_token %}
+                <input type="hidden" name="class_subject" value="{{ selected_offering.pk }}">
+                <input type="hidden" name="status" value="{{ status_filter }}">
+                <input type="hidden" name="review" value="{{ review.pk }}">
+                <input type="hidden" name="action" value="open_review">
+                <input class="w-64 rounded border border-slate-300 px-2 py-1 text-sm" name="comment" placeholder="Explanation to open the review">
+                <button class="rh-btn-primary px-3 py-1.5 text-xs">Open review</button>
+            </form>
+            {% elif review.status == 'under_review' %}
+            <form method="post" class="flex flex-wrap items-end gap-2">{% csrf_token %}
+                <input type="hidden" name="class_subject" value="{{ selected_offering.pk }}">
+                <input type="hidden" name="status" value="{{ status_filter }}">
+                <input type="hidden" name="review" value="{{ review.pk }}">
+                <input class="w-64 rounded border border-slate-300 px-2 py-1 text-sm" name="comment" placeholder="Resolution note">
+                <button class="rh-btn-primary px-3 py-1.5 text-xs" name="action" value="resolve_approve">Resolve · uphold mark</button>
+                <button class="rh-btn-secondary px-3 py-1.5 text-xs" name="action" value="resolve_reject">Resolve · reject mark</button>
+            </form>
+            {% endif %}
+            {% if is_admin and review.status == 'accepted' %}
+            <form method="post">{% csrf_token %}
+                <input type="hidden" name="class_subject" value="{{ selected_offering.pk }}">
+                <input type="hidden" name="status" value="{{ status_filter }}">
+                <input type="hidden" name="review" value="{{ review.pk }}">
+                <button class="rh-btn-primary px-3 py-1.5 text-xs" name="action" value="approve">Approve result</button>
+            </form>
+            {% endif %}
+            <form method="post" class="flex flex-wrap items-end gap-2">{% csrf_token %}
+                <input type="hidden" name="class_subject" value="{{ selected_offering.pk }}">
+                <input type="hidden" name="status" value="{{ status_filter }}">
+                <input type="hidden" name="review" value="{{ review.pk }}">
+                <input type="hidden" name="action" value="correct_mark">
+                <input class="w-24 rounded border border-slate-300 px-2 py-1 text-sm" name="points" value="{{ review.mark.points|floatformat:2 }}" placeholder="New mark">
+                <button class="rh-btn-secondary px-3 py-1.5 text-xs">Correct mark</button>
+            </form>
+        </div>
+
+        <details class="rounded-lg bg-slate-50 px-3 py-2">
+            <summary class="cursor-pointer text-xs font-semibold uppercase tracking-wide text-slate-500">Audit history ({{ review.events.all|length }})</summary>
+            <ol class="mt-2 space-y-1 text-xs text-slate-600">
+                {% for event in review.events.all %}
+                <li>{{ event.created_at|date:"Y-m-d H:i" }} · {% if event.actor %}{{ event.actor.get_full_name|default:event.actor.username }}{% else %}System{% endif %} · {{ event.from_status|default:"—" }} → {{ event.to_status|default:"—" }}{% if event.comment %}: {{ event.comment }}{% endif %}</li>
+                {% empty %}
+                <li>No audit history yet.</li>
+                {% endfor %}
+            </ol>
+        </details>
+    </div>
+</div>
+{% endfor %}
+</div>
+{% else %}
+<div class="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50/60 py-12 text-center">
+    <p class="text-sm font-medium text-slate-600">No marks match this filter</p>
+    <p class="mt-1 text-xs text-slate-400">Try a different status or class subject.</p>
+</div>
+{% endif %}
+{% endblock %}

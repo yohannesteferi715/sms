@@ -322,4 +322,62 @@
   .rh-message {
     @apply rounded-xl border px-4 py-3 text-sm font-medium shadow-xs;
   }
+
+  /* ——— Resizable & collapsible drawer panels ——— */
+  .rh-drawer {
+    position: relative;
+    @apply rounded-xl border border-slate-200/90 bg-white p-5 shadow-xs sm:p-6;
+    min-height: 12rem;
+    max-height: 90vh;
+    overflow: hidden;
+  }
+  .rh-drawer.collapsed .rh-drawer-body {
+    display: none;
+  }
+  .rh-drawer.collapsed .rh-drawer-footer {
+    display: none;
+  }
+  .rh-drawer.collapsed {
+    height: auto;
+    min-height: auto;
+    max-height: none;
+  }
+  .rh-drawer-header {
+    @apply flex items-center justify-between gap-2 mb-3 cursor-pointer select-none;
+  }
+  .rh-drawer-header .rh-drawer-collapse-icon {
+    @apply shrink-0 w-4 h-4 text-slate-400 transition-transform duration-200;
+  }
+  .rh-drawer.collapsed .rh-drawer-collapse-icon {
+    @apply -rotate-90;
+  }
+  .rh-drawer-body {
+    @apply min-h-[6rem];
+  }
+  .rh-drawer-footer {
+    @apply mt-3 pt-3 border-t border-slate-100/60;
+  }
+  .rh-drawer-resize {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 6px;
+    cursor: ns-resize;
+    opacity: 0.4;
+    transition: opacity 0.15s ease, background 0.15s ease;
+    background: #cbd5e1;
+  }
+  .rh-drawer:hover .rh-drawer-resize,
+  .rh-drawer.resizing .rh-drawer-resize {
+    opacity: 1;
+    background: #2563eb;
+  }
+  .rh-drawer.resizing {
+    user-select: none;
+  }
+  .rh-drawer.resizing .rh-drawer-resize {
+    opacity: 1 !important;
+    background: #2563eb !important;
+  }
 }

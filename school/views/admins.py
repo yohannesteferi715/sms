@@ -5,7 +5,7 @@ from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.db.models import Q
 from django.http import Http404
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.views.generic import ListView
 
 from ..forms import AdminUserForm
@@ -52,3 +52,19 @@ def admin_create(request):
     else:
         form = AdminUserForm()
     return render(request, 'school/admin_form.html', {'form': form})
+
+
+@login_required
+def admin_toggle_active(request, pk):
+    """Superadmin-only: activate or deactivate another administrator account."""
+    if not request.user.is_superuser:
+        raise Http404()
+    target = get_object_or_404(User, pk=pk)
+    if target.pk == request.user.pk:
+        messages.error(request, 'You cannot deactivate your own account.')
+        return redirect('school:admin_list')
+    target.is_active = not target.is_active
+    target.save()
+    action = 'activated' if target.is_active else 'deactivated'
+    messages.success(request, f'Administrator "{target.username}" {action}.')
+    return redirect('school:admin_list')

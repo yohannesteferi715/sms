@@ -8,7 +8,6 @@ from django.db.models import Count, ProtectedError, Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
-from django.utils import timezone
 from django.views.generic import CreateView, DeleteView, ListView, UpdateView
 
 from ..forms.annual_forms import (
@@ -16,7 +15,7 @@ from ..forms.annual_forms import (
     ClassSubjectForm, PromotionRuleForm,
 )
 from ..annual_results import annual_result
-from ..models import AcademicClass, AnnualEnrollment, ClassSubject, PromotionRule, TimetableVersion
+from ..models import AcademicClass, AnnualEnrollment, ClassSubject, PromotionRule
 from .mixins import AdminMixin
 
 
@@ -152,12 +151,6 @@ def academic_class_detail(request, pk):
     enrollments = academic_class.enrollments.select_related('student').order_by('status', 'student__last_name', 'student__first_name')
     offerings = list(academic_class.class_subjects.select_related('subject', 'teacher__user').order_by('subject__code'))
     active_enrollment_count = enrollments.filter(status=AnnualEnrollment.Status.ACTIVE).count()
-    today = timezone.localdate()
-    versions = academic_class.timetable_versions.all()
-    current_version = versions.filter(
-        state=TimetableVersion.State.PUBLISHED,
-        effective_from__lte=today,
-    ).filter(Q(effective_to__isnull=True) | Q(effective_to__gte=today)).order_by('-effective_from').first()
     results = []
     if tab == 'results':
         results = [
@@ -178,8 +171,6 @@ def academic_class_detail(request, pk):
         'enrollments': enrollments,
         'active_enrollment_count': active_enrollment_count,
         'offerings': offerings,
-        'versions': versions,
-        'current_version': current_version,
         'results': results,
     })
 

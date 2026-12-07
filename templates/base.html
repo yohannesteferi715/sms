@@ -370,6 +370,45 @@
             if (acadChev) acadChev.classList.toggle('-rotate-90', collapsed);
         });
     }
+
+    /* ——— Resizable & collapsible drawer panels ——— */
+    document.querySelectorAll('.rh-drawer').forEach((panel) => {
+        const header = panel.querySelector('.rh-drawer-header');
+        const body = panel.querySelector('.rh-drawer-body');
+        const footer = panel.querySelector('.rh-drawer-footer');
+        const resize = panel.querySelector('.rh-drawer-resize');
+        const collapseIcon = panel.querySelector('.rh-drawer-collapse-icon');
+
+        if (header) {
+            header.addEventListener('click', () => {
+                const collapsed = panel.classList.toggle('collapsed');
+                header.setAttribute('aria-expanded', String(!collapsed));
+                if (collapseIcon) collapseIcon.classList.toggle('-rotate-90', collapsed);
+            });
+        }
+
+        if (resize && body) {
+            let startY = 0, startH = 0;
+            const onMove = (e) => {
+                const h = Math.max(100, startH + (e.clientY - startY));
+                panel.style.height = h + 'px';
+                body.style.minHeight = Math.max(60, h - 140) + 'px';
+            };
+            const onUp = () => {
+                panel.classList.remove('resizing');
+                document.removeEventListener('mousemove', onMove);
+                document.removeEventListener('mouseup', onUp);
+            };
+            resize.addEventListener('mousedown', (e) => {
+                e.preventDefault();
+                panel.classList.add('resizing');
+                startY = e.clientY;
+                startH = panel.offsetHeight;
+                document.addEventListener('mousemove', onMove);
+                document.addEventListener('mouseup', onUp);
+            });
+        }
+    });
 })();
 </script>
 {% block extra_scripts %}{% endblock %}

@@ -43,7 +43,7 @@ from .access import (
     section_detail_context,
     sections_for_user,
 )
-from .admins import AdminListView, admin_create
+from .admins import AdminListView, admin_create, admin_toggle_active
 from .assignments import (
     AssignmentUpdateView,
     assignment_grades,
@@ -100,7 +100,7 @@ from .staff_dashboard import dashboard, staff_schedule
 from .timetable import (
     admin_timetable,
     class_timetable,
-    period_list,
+    export_class_timetable_pdf,
     student_timetable,
     teacher_timetable,
     teacher_timetable_lesson,
@@ -220,7 +220,8 @@ __all__ = [
     'staff_schedule',
     'admin_timetable',
     'class_timetable',
-    'period_list',
+    'export_class_timetable_pdf',
+    'print_class_timetable',
     'teacher_timetable',
     'teacher_timetable_lesson',
     'student_list_csv',

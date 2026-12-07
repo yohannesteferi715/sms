@@ -1,6 +1,72 @@
 {% extends "base.html" %}
 {% block title %}My Teaching Timetable · Riverside High{% endblock %}
 {% block content %}
-<div class="mb-6 flex flex-wrap items-end justify-between gap-4"><div><p class="rh-eyebrow">Teacher portal</p><h1 class="rh-page-title">My Teaching Timetable</h1><p class="rh-page-subtitle">Published lessons assigned to you and effective today.</p></div><a href="{% url 'school:dashboard' %}" class="rh-btn-secondary">← Dashboard</a></div>
-<div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"><div class="overflow-x-auto"><table class="min-w-full text-left text-sm"><thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500"><tr><th class="px-4 py-3">Day</th><th class="px-4 py-3">Period / Time</th><th class="px-4 py-3">Class</th><th class="px-4 py-3">Subject</th><th class="px-4 py-3">Room</th><th></th></tr></thead><tbody class="divide-y divide-slate-100">{% for entry in entries %}<tr class="hover:bg-slate-50"><td class="px-4 py-3 font-medium">{{ entry.get_weekday_display }}</td><td class="px-4 py-3">{{ entry.period.name }}<span class="block font-mono text-xs text-slate-500">{{ entry.period.starts_at|time:'H:i' }}–{{ entry.period.ends_at|time:'H:i' }}</span></td><td class="px-4 py-3">Grade {{ entry.version.academic_class.grade_level }} · {{ entry.version.academic_class.section_code }}<span class="block text-xs text-slate-500">{{ entry.version.academic_class.school_year }}</span></td><td class="px-4 py-3">{{ entry.subject_label }}</td><td class="px-4 py-3">{{ entry.room|default:'—' }}</td><td class="px-4 py-3 text-right"><a href="{% url 'school:teacher_timetable_lesson' entry.pk %}" class="rh-btn-secondary px-3 py-1 text-xs">Open lesson</a></td></tr>{% empty %}<tr><td colspan="6" class="px-4 py-10 text-center text-slate-500">No published lessons are assigned to you for today’s effective timetable.</td></tr>{% endfor %}</tbody></table></div></div>
+<div class="mb-6 flex flex-wrap items-start justify-between gap-4 lg:items-center">
+  <div>
+    <a href="{% url 'school:dashboard' %}" class="text-sm font-medium text-indigo-600 hover:underline inline-flex items-center gap-1.5">← Dashboard</a>
+    <p class="rh-eyebrow mt-2">Teaching</p>
+    <h1 class="rh-page-title">My Teaching Timetable</h1>
+    <p class="rh-page-subtitle">Weekly grid of the classes you teach, Monday to Friday.</p>
+  </div>
+  <div class="flex flex-wrap gap-2">
+    <a href="{% url 'school:class_subject_list' %}" class="rh-btn-secondary text-xs inline-flex items-center gap-1.5">Manage my subjects</a>
+  </div>
+</div>
+
+{% if teacher %}
+<div class="mb-6 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+  <div class="border-b border-slate-100 px-6 py-4 flex items-start justify-between gap-3 sm:flex-row sm:items-center">
+    <div>
+      <h2 class="font-semibold text-slate-900">Weekly timetable</h2>
+      <p class="mt-1 text-xs text-slate-500">Slots are shown for the class subjects assigned to you.</p>
+    </div>
+  </div>
+  <div class="overflow-x-auto">
+    <table class="min-w-full text-left text-sm">
+      <thead class="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+        <tr>
+          <th class="sticky left-0 bg-white px-4 py-3">Period</th>
+          {% for _value, label in weekdays %}<th class="min-w-52 px-4 py-3 text-center">{{ label }}</th>{% endfor %}
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+      {% for row in grid %}
+        <tr>
+          <th class="sticky left-0 min-w-36 bg-white px-4 py-3 text-left font-semibold text-slate-800">{{ row.period.label }}</th>
+          {% for cell in row.cells %}
+            <td class="min-w-52 px-4 py-4 align-top text-center">
+              {% if cell.slots %}
+                {% for slot in cell.slots %}
+                  <div class="inline-block mb-2">
+                    <div class="flex items-center justify-center gap-1.5 mb-1">
+                      <span class="inline-flex items-center gap-1 rounded bg-{{ slot.class_subject.subject.code|lower }}-50 px-2 py-0.5 text-[10px] font-semibold text-{{ slot.class_subject.subject.code|lower }}-700">
+                        {{ slot.get_kind_display }}
+                      </span>
+                    </div>
+                    <p class="font-semibold text-slate-900 text-xs leading-tight">{{ slot.class_subject.subject.code }} · {{ slot.class_subject.subject.name }}</p>
+                    <p class="mt-0.5 text-xs text-slate-500">Grade {{ slot.academic_class.grade_level }} · {{ slot.academic_class.section_code }}</p>
+                    {% if slot.room %}<p class="mt-0.5 text-xs text-slate-400">{{ slot.room }}</p>{% endif %}
+                    <a href="{% url 'school:teacher_timetable_lesson' slot.pk %}" class="mt-1.5 block text-[10px] font-medium text-indigo-600 hover:underline">Open lesson →</a>
+                  </div>
+                {% endfor %}
+              {% else %}
+                <div class="flex flex-col items-center justify-center h-full text-slate-300">
+                  <span class="text-xs">—</span>
+                </div>
+              {% endif %}
+            </td>
+          {% endfor %}
+        </tr>
+      {% empty %}
+        <tr><td colspan="7" class="px-4 py-12 text-center text-slate-500">No periods defined.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="rounded-2xl border border-slate-200 bg-white p-10 text-center">
+  <p class="text-sm text-slate-500">No teacher profile is linked to this account.</p>
+</div>
+{% endif %}
 {% endblock %}

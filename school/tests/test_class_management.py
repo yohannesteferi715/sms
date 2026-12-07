@@ -1,19 +1,14 @@
-from datetime import time
-
 from django.test import TestCase
 from django.urls import reverse
-from django.utils import timezone
 
 from school.models import (
     AcademicClass,
     AnnualEnrollment,
     ClassSubject,
-    SchoolPeriod,
     Student,
     Subject,
     TeacherProfile,
-    TimetableEntry,
-    TimetableVersion,
+    TimetableSlot,
     User,
 )
 
@@ -48,7 +43,7 @@ class DynamicClassManagementWorkflowTests(TestCase):
 
         detail = self.client.get(reverse('school:academic_class_detail', args=[academic_class.pk]))
         self.assertEqual(detail.status_code, 200)
-        for tab in ('overview', 'students', 'subjects', 'teachers', 'timetable', 'assessments', 'results'):
+        for tab in ('overview', 'students', 'subjects', 'teachers', 'timetable', 'results'):
             self.assertContains(detail, f'?tab={tab}')
 
         response = self.client.post(
@@ -91,34 +86,23 @@ class DynamicClassManagementWorkflowTests(TestCase):
             'CM-STD-01',
         )
 
-        SchoolPeriod.objects.create(
-            name='Period 1', starts_at=time(8, 0), ends_at=time(8, 40),
-            kind=SchoolPeriod.Kind.TEACHING, display_order=1,
-        )
         class_url = reverse('school:class_timetable', args=[academic_class.pk])
         response = self.client.post(
             class_url,
-            {'action': 'create_draft', 'effective_from': timezone.localdate().isoformat()},
-        )
-        version = TimetableVersion.objects.get(academic_class=academic_class, state=TimetableVersion.State.DRAFT)
-        period = version.periods.get()
-        response = self.client.post(
-            class_url,
             {
-                'action': 'add_entry',
-                'version_id': version.pk,
-                'weekday': TimetableEntry.Weekday.MONDAY,
-                'period': period.pk,
+                'action': 'add_slot',
+                'weekday': TimetableSlot.Weekday.MONDAY,
+                'period_number': 1,
+                'kind': TimetableSlot.Kind.TEACHING,
                 'class_subject': offering.pk,
                 'room': 'Room 3A',
             },
         )
         self.assertEqual(response.status_code, 302)
-        self.assertEqual(version.entries.count(), 1)
-        response = self.client.post(class_url, {'action': 'publish', 'version_id': version.pk})
-        self.assertEqual(response.status_code, 302)
-        version.refresh_from_db()
-        self.assertEqual(version.state, TimetableVersion.State.PUBLISHED)
+        self.assertEqual(academic_class.timetable_slots.count(), 1)
+        slot = academic_class.timetable_slots.get()
+        self.assertEqual(slot.weekday, TimetableSlot.Weekday.MONDAY)
+        self.assertEqual(slot.room, 'Room 3A')
 
         self.client.force_login(student_user)
         student_timetable = self.client.get(reverse('school:student_timetable'))

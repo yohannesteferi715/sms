@@ -21,6 +21,7 @@
                 <th class="px-4 py-3">Username</th>
                 <th class="px-4 py-3">Email</th>
                 <th class="px-4 py-3">Access level</th>
+                <th class="px-4 py-3">Status</th>
                 <th class="px-4 py-3"></th>
             </tr>
         </thead>
@@ -37,6 +38,13 @@
                     <span class="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-800">School admin</span>
                     {% endif %}
                 </td>
+                <td class="px-4 py-3">
+                    {% if a.is_active %}
+                    <span class="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-800">Active</span>
+                    {% else %}
+                    <span class="rounded-full bg-rose-100 px-2 py-0.5 text-xs font-medium text-rose-800">Inactive</span>
+                    {% endif %}
+                </td>
                 <td class="px-4 py-3 text-right whitespace-nowrap">
                     {% if a.pk == user.pk %}
                     <a href="{% url 'school:password_change' %}" class="rh-btn-violet-soft px-2.5 py-1 text-xs">Change password</a>
@@ -44,6 +52,15 @@
                     <a href="{% url 'school:admin_set_password' a.pk %}?next={% url 'school:admin_list' %}" class="rh-btn-sky-soft px-2.5 py-1 text-xs">Reset password</a>
                     {% else %}
                     <span class="text-xs text-slate-400">Protected</span>
+                    {% endif %}
+                    {% if user.is_superuser and a.pk != user.pk %}
+                    <form method="post" action="{% url 'school:admin_toggle' a.pk %}" class="inline">{% csrf_token %}
+                        {% if a.is_active %}
+                        <button type="submit" class="text-xs text-rose-600 hover:text-rose-800 hover:underline" onclick="return confirm('Deactivate this administrator?')">Deactivate</button>
+                        {% else %}
+                        <button type="submit" class="text-xs text-emerald-600 hover:text-emerald-800 hover:underline">Activate</button>
+                        {% endif %}
+                    </form>
                     {% endif %}
                 </td>
             </tr>

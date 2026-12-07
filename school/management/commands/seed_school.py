@@ -5,11 +5,14 @@ from django.core.management.base import BaseCommand
 from django.db import transaction
 
 from school.models import (
+    AcademicClass,
     AcademicTerm,
     Announcement,
     AssessmentType,
     Assignment,
+    AnnualEnrollment,
     ClassSection,
+    ClassSubject,
     Enrollment,
     Grade,
     SchoolCalendarEvent,
@@ -18,6 +21,7 @@ from school.models import (
     StudentGroupType,
     Subject,
     TeacherProfile,
+    TimetableSlot,
     User,
 )
 
@@ -269,9 +273,65 @@ class Command(BaseCommand):
                 defaults={'points': Decimal('42')},
             )
 
+        # ── New academic-class system (used by the timetable feature) ──
+        year = '2025–2026'
+        grade_levels = sorted({st.grade_level for st in students})
+        classes = {}
+        for gl in grade_levels:
+            ac, _ = AcademicClass.objects.get_or_create(
+                school_year=year, grade_level=gl, section_code='A',
+                defaults={'max_students': 35, 'is_active': True},
+            )
+            classes[gl] = ac
+
+        subj_math, _ = Subject.objects.get_or_create(code='MATH101', defaults={'name': 'Algebra I'})
+        subj_eng, _ = Subject.objects.get_or_create(code='ENG201', defaults={'name': 'English Literature'})
+        subj_bio, _ = Subject.objects.get_or_create(code='SCI110', defaults={'name': 'Biology'})
+
+        teachers = [teacher1, teacher2]
+        # ClassSubject offerings (subject + teacher per class)
+        for gl, ac in classes.items():
+            subjects = [subj_math, subj_eng]
+            if gl == 9:
+                subjects.append(subj_bio)
+            for i, subject in enumerate(subjects):
+                ClassSubject.objects.get_or_create(
+                    academic_class=ac, subject=subject,
+                    defaults={'teacher': teachers[i % len(teachers)]},
+                )
+
+        # Annual enrollments (match student grade level to class grade)
+        for st in students:
+            target_class = classes[st.grade_level]
+            AnnualEnrollment.objects.get_or_create(
+                student=st, academic_class=target_class,
+                defaults={'status': AnnualEnrollment.Status.ACTIVE},
+            )
+
+        # Timetable slots: Mon–Fri grid, periods 1–6, per class
+        weekday_names = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri']
+        for ac in classes.values():
+            offerings = list(ClassSubject.objects.filter(academic_class=ac))
+            if not offerings:
+                continue
+            idx = 0
+            for day in range(5):  # Monday to Friday
+                for period in range(1, 7):  # periods 1..6
+                    offering = offerings[idx % len(offerings)]
+                    TimetableSlot.objects.get_or_create(
+                        academic_class=ac, weekday=day, period_number=period,
+                        defaults={
+                            'kind': TimetableSlot.Kind.TEACHING,
+                            'class_subject': offering,
+                            'room': f'Room {100 + ac.grade_level}',
+                        },
+                    )
+                    idx += 1
+
         self.stdout.write(
             self.style.SUCCESS(
-                'Demo school data ready. Teachers: mgarcia / teacher123, jchen / teacher123. '
-                'Student portal (if created): jlee / student123'
+                'Demo school data ready. Teachers: mgarcia / teacher123, jchen / teacher123, '
+                'teacher / 715. Student portal (if created): jlee / student123. '
+                'Timetable seeded for Grade 9A and Grade 10A.'
             )
         )

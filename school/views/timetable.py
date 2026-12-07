@@ -1,375 +1,458 @@
-"""Versioned class timetables and role-scoped schedule views."""
+"""Class timetable grids and role-scoped schedule views.
 
-from datetime import date
+A timetable is a weekly grid (Monday to Friday) per academic class. Each
+period slot carries a type and an optional subject+teacher offering, so an
+administrator can insert what each section has at each period.
+"""
+
+import textwrap
+import unicodedata
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.http import Http404
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
-from ..forms.timetable_forms import SchoolPeriodForm, TimetableEntryForm, TimetableVersionDatesForm
+from ..forms.timetable_forms import TimetableSlotForm
 from ..models import (
     AcademicClass,
     AnnualEnrollment,
-    AttendanceSession,
-    SchoolPeriod,
+    ClassSubject,
     TeacherProfile,
-    TimetableEntry,
-    TimetableVersion,
-    TimetableVersionPeriod,
+    TimetableSlot,
 )
 from .access import require_portal_student
 
 
-def _period_snapshot(version, period, *, display_order=None):
-    return TimetableVersionPeriod.objects.create(
-        version=version,
-        name=period.name,
-        starts_at=period.starts_at,
-        ends_at=period.ends_at,
-        kind=period.kind,
-        display_order=display_order if display_order is not None else period.display_order,
+WEEKDAYS = list(TimetableSlot.Weekday.choices[:5])
+
+
+def _slot_grid(academic_class):
+    """Return (period_rows, slots_by_slot) for a class timetable grid.
+
+    period_rows: list of {'number': n, 'label': 'Period n'} for periods 1..8.
+    slots_by_slot: {(weekday, period_number): TimetableSlot}.
+    """
+    max_period = 8
+    slots = list(
+        TimetableSlot.objects.filter(academic_class=academic_class)
+        .select_related('class_subject__subject', 'class_subject__teacher__user')
     )
+    slots_by_slot = {(s.weekday, s.period_number): s for s in slots}
+    period_rows = []
+    for n in range(1, max_period + 1):
+        period_rows.append({'number': n, 'label': f'Period {n}'})
+    return period_rows, slots_by_slot
 
 
 @login_required
 def admin_timetable(request):
+    """Admin landing page: pick an academic class to build its timetable."""
     if not request.user.is_school_admin:
         raise Http404()
-    today = timezone.localdate()
-    academic_classes = AcademicClass.objects.all()
+    academic_classes = (
+        AcademicClass.objects.all()
+        .select_related()
+        .order_by('school_year', 'grade_level', 'section_code')
+    )
     selected_year = request.GET.get('year', '')
     grade = request.GET.get('grade', '')
     section = request.GET.get('section', '')
-    teacher_id = request.GET.get('teacher', '')
-    weekday = request.GET.get('day', '')
-    mode = request.GET.get('view', 'class')
     if selected_year:
         academic_classes = academic_classes.filter(school_year=selected_year)
     if grade:
         academic_classes = academic_classes.filter(grade_level=grade)
     if section:
         academic_classes = academic_classes.filter(section_code__iexact=section)
-    entries = TimetableEntry.objects.filter(
-        version__state=TimetableVersion.State.PUBLISHED,
-        version__effective_from__lte=today,
-    ).filter(
-        version__effective_to__isnull=True,
-    ) | TimetableEntry.objects.filter(
-        version__state=TimetableVersion.State.PUBLISHED,
-        version__effective_from__lte=today,
-        version__effective_to__gte=today,
+    return render(
+        request,
+        'school/timetable_admin.html',
+        {
+            'academic_classes': academic_classes,
+            'years': AcademicClass.objects.order_by('-school_year')
+            .values_list('school_year', flat=True)
+            .distinct(),
+            'selected_year': selected_year,
+            'grade': grade,
+            'section': section,
+            'weekdays': WEEKDAYS,
+        },
     )
-    entries = entries.select_related(
-        'version__academic_class', 'period', 'class_subject__subject', 'teacher__user'
-    )
-    if selected_year:
-        entries = entries.filter(version__academic_class__school_year=selected_year)
-    if grade:
-        entries = entries.filter(version__academic_class__grade_level=grade)
-    if section:
-        entries = entries.filter(version__academic_class__section_code__iexact=section)
-    if teacher_id:
-        entries = entries.filter(teacher_id=teacher_id)
-    if weekday != '':
-        try:
-            entries = entries.filter(weekday=int(weekday))
-        except ValueError:
-            weekday = ''
-    if mode == 'teacher':
-        entries = entries.order_by('teacher__user__last_name', 'weekday', 'period__display_order')
-    else:
-        entries = entries.order_by('version__academic_class__grade_level', 'version__academic_class__section_code', 'weekday', 'period__display_order')
-    return render(request, 'school/timetable_admin.html', {
-        'academic_classes': academic_classes,
-        'entries': entries,
-        'years': AcademicClass.objects.order_by('-school_year').values_list('school_year', flat=True).distinct(),
-        'teachers': TeacherProfile.objects.select_related('user').order_by('user__last_name', 'user__first_name'),
-        'days': TimetableEntry.Weekday.choices,
-        'selected_year': selected_year,
-        'grade': grade,
-        'section': section,
-        'teacher_id': teacher_id,
-        'weekday': weekday,
-        'mode': mode,
-    })
 
 
 @login_required
 def class_timetable(request, pk):
+    """Manage one academic class's weekly timetable grid (admin only)."""
     if not request.user.is_school_admin:
         raise Http404()
     academic_class = get_object_or_404(AcademicClass, pk=pk)
+    period_rows, slots_by_slot = _slot_grid(academic_class)
+    edit_id = request.GET.get('edit')
+    slot_instance = (
+        get_object_or_404(TimetableSlot, pk=edit_id, academic_class=academic_class) if edit_id else None
+    )
+
     if request.method == 'POST':
         action = request.POST.get('action')
-        if action == 'create_draft':
-            if not academic_class.is_active:
-                messages.error(request, 'This class is archived. Reactivate it before drafting a new timetable.')
-                return redirect('school:class_timetable', pk=pk)
-            if academic_class.timetable_versions.filter(state=TimetableVersion.State.DRAFT).exists():
-                messages.error(request, 'This class already has a draft timetable. Edit that draft before creating another.')
-                return redirect('school:class_timetable', pk=pk)
-            from_date = request.POST.get('effective_from')
-            try:
-                start_date = date.fromisoformat(from_date)
-            except (TypeError, ValueError):
-                start_date = None
-            if not start_date:
-                messages.error(request, 'Choose a valid effective date for the draft timetable.')
-                return redirect('school:class_timetable', pk=pk)
-            active_periods = list(SchoolPeriod.objects.filter(is_active=True))
-            if not active_periods:
-                messages.error(request, 'Configure at least one active period before creating a timetable.')
-                return redirect('school:period_list')
-            source = academic_class.timetable_versions.filter(state=TimetableVersion.State.PUBLISHED).first()
-            with transaction.atomic():
-                version = TimetableVersion.objects.create(
-                    academic_class=academic_class,
-                    effective_from=start_date,
-                    created_by=request.user,
-                )
-                period_map = {}
-                if source:
-                    for old_period in source.periods.all():
-                        period_map[old_period.pk] = TimetableVersionPeriod.objects.create(
-                            version=version,
-                            name=old_period.name,
-                            starts_at=old_period.starts_at,
-                            ends_at=old_period.ends_at,
-                            kind=old_period.kind,
-                            display_order=old_period.display_order,
-                        )
-                    for old_entry in source.entries.select_related('period', 'class_subject'):
-                        TimetableEntry.objects.create(
-                            version=version,
-                            weekday=old_entry.weekday,
-                            period=period_map[old_entry.period_id],
-                            class_subject=old_entry.class_subject,
-                            room=old_entry.room,
-                        )
-                else:
-                    for period in active_periods:
-                        _period_snapshot(version, period)
-            messages.success(request, 'Draft timetable created. Add or adjust lessons, then publish it.')
-            return redirect(f"{redirect('school:class_timetable', pk=pk).url}?version={version.pk}")
-        version_id = request.POST.get('version_id')
-        version = get_object_or_404(TimetableVersion, pk=version_id, academic_class=academic_class)
-        if action == 'add_entry':
-            if version.state != TimetableVersion.State.DRAFT:
-                raise Http404()
-            form = TimetableEntryForm(request.POST, version=version)
+        if action == 'add_slot':
+            form = TimetableSlotForm(request.POST, academic_class=academic_class)
             if form.is_valid():
-                entry = form.save(commit=False)
-                entry.version = version
                 try:
-                    entry.full_clean()
-                    entry.save()
-                    messages.success(request, 'Lesson added to the draft timetable.')
+                    with transaction.atomic():
+                        form.instance.full_clean()
+                        form.save()
+                    messages.success(request, 'Timetable slot saved.')
                 except ValidationError as exc:
                     form.add_error(None, exc)
                 else:
-                    return redirect(f'{request.path}?version={version.pk}')
-            context = _class_timetable_context(academic_class, version, request, entry_form=form)
-            return render(request, 'school/class_timetable.html', context)
-        if action == 'delete_entry':
-            if version.state != TimetableVersion.State.DRAFT:
+                    return redirect('school:class_timetable', pk=pk)
+        elif action == 'update_slot':
+            if slot_instance is None:
                 raise Http404()
-            get_object_or_404(TimetableEntry, pk=request.POST.get('entry_id'), version=version).delete()
-            messages.success(request, 'Lesson removed from the draft timetable.')
-            return redirect(f'{request.path}?version={version.pk}')
-        if action == 'save_dates':
-            dates_form = TimetableVersionDatesForm(request.POST, instance=version)
-            if dates_form.is_valid():
-                dates_form.save()
-                messages.success(request, 'Timetable effective dates saved.')
-                return redirect(f'{request.path}?version={version.pk}')
-            return render(request, 'school/class_timetable.html', _class_timetable_context(academic_class, version, request, dates_form=dates_form))
-        if action == 'publish':
-            if version.state != TimetableVersion.State.DRAFT:
+            form = TimetableSlotForm(request.POST, instance=slot_instance, academic_class=academic_class)
+            if form.is_valid():
+                try:
+                    with transaction.atomic():
+                        form.instance.full_clean()
+                        form.save()
+                    messages.success(request, 'Timetable slot updated.')
+                except ValidationError as exc:
+                    form.add_error(None, exc)
+                else:
+                    return redirect('school:class_timetable', pk=pk)
+        elif action == 'delete_slot':
+            if slot_instance is None:
                 raise Http404()
-            if not version.entries.exists():
-                messages.error(request, 'Add at least one lesson before publishing this timetable.')
-                return redirect(f'{request.path}?version={version.pk}')
-            try:
-                with transaction.atomic():
-                    version.state = TimetableVersion.State.PUBLISHED
-                    version.published_at = timezone.now()
-                    version.full_clean()
-                    for entry in version.entries.select_related('period', 'class_subject__teacher', 'class_subject__academic_class'):
-                        entry.full_clean()
-                    version.save()
-            except ValidationError as exc:
-                messages.error(request, 'Timetable was not published: ' + ' '.join(exc.messages))
-            else:
-                messages.success(request, 'Timetable published. Students and teachers will see it on its effective date.')
-            return redirect(f'{request.path}?version={version.pk}')
-        raise Http404()
-
-    versions = academic_class.timetable_versions.prefetch_related('periods', 'entries__period', 'entries__class_subject__subject', 'entries__teacher__user')
-    selected_id = request.GET.get('version')
-    version = versions.filter(pk=selected_id).first() if selected_id else None
-    if version is None:
-        version = versions.filter(state=TimetableVersion.State.DRAFT).first()
-    if version is None:
-        version = versions.first()
-    return render(request, 'school/class_timetable.html', _class_timetable_context(academic_class, version, request))
-
-
-def _class_timetable_context(academic_class, version, request, entry_form=None, dates_form=None):
-    versions = academic_class.timetable_versions.all()
-    if version is None:
-        entry_form = None
-    elif entry_form is None and version.state == TimetableVersion.State.DRAFT:
-        entry_form = TimetableEntryForm(version=version)
-    if version is not None and dates_form is None:
-        dates_form = TimetableVersionDatesForm(instance=version)
-    entries = list(version.entries.select_related('period', 'class_subject__subject', 'teacher__user')) if version else []
-    grid_rows = []
-    weekdays = list(TimetableEntry.Weekday.choices[:5])
-    if version:
-        weekend_days = {entry.weekday for entry in entries if entry.weekday > 4}
-        days = weekdays + [day for day in TimetableEntry.Weekday.choices if day[0] in weekend_days]
-        entry_by_slot = {(entry.weekday, entry.period_id): entry for entry in entries}
-        for period in version.periods.all():
-            grid_rows.append({
-                'period': period,
-                'cells': [
-                    {'day': day, 'entry': entry_by_slot.get((day[0], period.pk))}
-                    for day in days
-                ],
-            })
-    return {
-        'academic_class': academic_class,
-        'versions': versions,
-        'version': version,
-        'entries': entries,
-        'grid_rows': grid_rows,
-        'entry_form': entry_form,
-        'dates_form': dates_form,
-        'weekdays': days if version else weekdays,
-    }
-
-
-@login_required
-def period_list(request):
-    if not request.user.is_school_admin:
-        raise Http404()
-    edit_id = request.GET.get('edit')
-    instance = get_object_or_404(SchoolPeriod, pk=edit_id) if edit_id else None
-    if request.method == 'POST':
-        edit_pk = request.POST.get('period_id')
-        instance = get_object_or_404(SchoolPeriod, pk=edit_pk) if edit_pk else None
-        form = SchoolPeriodForm(request.POST, instance=instance)
-        if form.is_valid():
-            form.save()
-            messages.success(request, 'School period saved. Existing timetable versions keep their original times.')
-            return redirect('school:period_list')
+            slot_instance.delete()
+            messages.success(request, 'Timetable slot removed.')
+            return redirect('school:class_timetable', pk=pk)
+        else:
+            raise Http404()
     else:
-        form = SchoolPeriodForm(instance=instance)
-    return render(request, 'school/period_list.html', {'periods': SchoolPeriod.objects.all(), 'form': form, 'editing': instance})
+        initial = {}
+        if not slot_instance:
+            for name in ('weekday', 'period_number', 'kind'):
+                val = request.GET.get(name)
+                if val is not None:
+                    initial[name] = val
+        form = TimetableSlotForm(
+            instance=slot_instance,
+            academic_class=academic_class,
+            initial=initial or None,
+        )
+
+    grid = []
+    for row in period_rows:
+        cells = []
+        for weekday, _label in WEEKDAYS:
+            slot = slots_by_slot.get((weekday, row['number']))
+            cells.append({'day': weekday, 'day_label': dict(WEEKDAYS)[weekday], 'slot': slot})
+        grid.append({'period': row, 'cells': cells})
+
+    return render(
+        request,
+        'school/class_timetable.html',
+        {
+            'academic_class': academic_class,
+            'period_rows': period_rows,
+            'grid': grid,
+            'form': form,
+            'editing': slot_instance,
+            'weekdays': WEEKDAYS,
+        },
+    )
+
 
 
 @login_required
 def teacher_timetable(request):
+    """Teacher's own weekly timetable (slots of subjects they teach)."""
     if request.user.is_student_user:
         return redirect('school:student_timetable')
     if request.user.is_school_admin:
         return redirect('school:admin_timetable')
-    today = timezone.localdate()
-    entries = TimetableEntry.objects.filter(
-        version__state=TimetableVersion.State.PUBLISHED,
-        version__effective_from__lte=today,
-    ).filter(version__effective_to__isnull=True) | TimetableEntry.objects.filter(
-        version__state=TimetableVersion.State.PUBLISHED,
-        version__effective_from__lte=today,
-        version__effective_to__gte=today,
+    try:
+        teacher = request.user.teacher_profile
+    except TeacherProfile.DoesNotExist:
+        teacher = None
+    slots = []
+    if teacher is not None:
+        slots = list(
+            TimetableSlot.objects.filter(class_subject__teacher=teacher)
+            .select_related('academic_class', 'class_subject__subject')
+            .order_by('weekday', 'period_number')
+        )
+    grid = []
+    for row in period_rows_placeholder():
+        cells = []
+        for weekday, _label in WEEKDAYS:
+            cells.append(
+                {
+                    'day': weekday,
+                    'day_label': dict(WEEKDAYS)[weekday],
+                    'slots': [s for s in slots if s.weekday == weekday and s.period_number == row['number']],
+                }
+            )
+        grid.append({'period': row, 'cells': cells})
+    return render(
+        request,
+        'school/teacher_timetable.html',
+        {'grid': grid, 'weekdays': WEEKDAYS, 'teacher': teacher},
     )
-    if not request.user.is_school_admin:
-        try:
-            entries = entries.filter(teacher=request.user.teacher_profile)
-        except TeacherProfile.DoesNotExist:
-            entries = entries.none()
-    entries = entries.select_related('version__academic_class', 'period', 'class_subject__subject', 'teacher__user').order_by('weekday', 'period__display_order', 'period__starts_at')
-    return render(request, 'school/teacher_timetable.html', {'entries': entries, 'days': TimetableEntry.Weekday.choices})
+
+
+def period_rows_placeholder():
+    return [{'number': n, 'label': f'Period {n}'} for n in range(1, 9)]
 
 
 @login_required
 def teacher_timetable_lesson(request, pk):
+    """Detail for one timetable slot: which students are in that class."""
     if request.user.is_student_user:
         raise Http404()
-    if request.user.is_school_admin:
-        return redirect('school:admin_timetable')
-    entry = get_object_or_404(
-        TimetableEntry.objects.select_related('version__academic_class', 'period', 'class_subject__subject', 'teacher__user'),
+    slot = get_object_or_404(
+        TimetableSlot.objects.select_related('academic_class', 'class_subject__subject', 'class_subject__teacher__user'),
         pk=pk,
-        version__state=TimetableVersion.State.PUBLISHED,
     )
     if not request.user.is_school_admin:
         try:
-            if entry.teacher_id != request.user.teacher_profile.pk:
+            if slot.class_subject.teacher_id != request.user.teacher_profile.pk:
                 raise Http404()
         except TeacherProfile.DoesNotExist:
             raise Http404()
     enrollments = AnnualEnrollment.objects.filter(
-        academic_class=entry.version.academic_class,
+        academic_class=slot.academic_class,
         status=AnnualEnrollment.Status.ACTIVE,
     ).select_related('student').order_by('student__last_name', 'student__first_name')
-    previous_sessions = AttendanceSession.objects.filter(
-        class_subject=entry.class_subject
-    ).select_related('term').prefetch_related('records').order_by('-session_date', '-period')[:20]
-    return render(request, 'school/timetable_lesson.html', {
-        'entry': entry,
-        'enrollments': enrollments,
-        'previous_sessions': previous_sessions,
-    })
+    return render(
+        request,
+        'school/timetable_lesson.html',
+        {
+            'slot': slot,
+            'academic_class': slot.academic_class,
+            'enrollments': enrollments,
+        },
+    )
 
 
 @login_required
 def student_timetable(request):
+    """Student portal: the published weekly timetable for their enrolled class."""
     student, response = require_portal_student(request)
     if response is not None:
         return response
-    today = timezone.localdate()
-    enrollment = AnnualEnrollment.objects.filter(
-        student=student,
-        status=AnnualEnrollment.Status.ACTIVE,
-        academic_class__is_active=True,
-    ).select_related('academic_class').order_by('-academic_class__school_year').first()
-    entries = []
-    periods = []
-    version = None
+    enrollment = (
+        AnnualEnrollment.objects.filter(student=student, status=AnnualEnrollment.Status.ACTIVE)
+        .select_related('academic_class')
+        .order_by('-academic_class__school_year')
+        .first()
+    )
+    slots = []
+    academic_class = None
     if enrollment:
-        versions = enrollment.academic_class.timetable_versions.filter(
-            state=TimetableVersion.State.PUBLISHED,
-            effective_from__lte=today,
+        academic_class = enrollment.academic_class
+        slots = list(
+            TimetableSlot.objects.filter(academic_class=academic_class)
+            .select_related('class_subject__subject', 'class_subject__teacher__user')
+            .order_by('weekday', 'period_number')
         )
-        version = (versions.filter(effective_to__isnull=True) | versions.filter(effective_to__gte=today)).order_by('-effective_from').first()
-        if version:
-            entries = list(version.entries.select_related('period', 'class_subject__subject', 'teacher__user').order_by('weekday', 'period__display_order'))
-            periods = list(version.periods.all())
-    grid_rows = []
-    display_days = list(TimetableEntry.Weekday.choices[:5])
-    if version:
-        weekend_days = {entry.weekday for entry in entries if entry.weekday > 4}
-        display_days += [day for day in TimetableEntry.Weekday.choices if day[0] in weekend_days]
-        entry_by_slot = {(entry.weekday, entry.period_id): entry for entry in entries}
-        for period in periods:
-            grid_rows.append({
-                'period': period,
-                'cells': [
-                    {'day': day, 'entry': entry_by_slot.get((day[0], period.pk))}
-                    for day in display_days
-                ],
-            })
-    return render(request, 'school/student_timetable.html', {
-        'student': student,
-        'enrollment': enrollment,
-        'version': version,
-        'entries': entries,
-        'periods': periods,
-        'grid_rows': grid_rows,
-        'days': display_days,
+    grid = []
+    for row in period_rows_placeholder():
+        cells = []
+        for weekday, _label in WEEKDAYS:
+            cells.append(
+                {
+                    'day': weekday,
+                    'day_label': dict(WEEKDAYS)[weekday],
+                    'slots': [s for s in slots if s.weekday == weekday and s.period_number == row['number']],
+                }
+            )
+        grid.append({'period': row, 'cells': cells})
+    return render(
+        request,
+        'school/student_timetable.html',
+        {
+            'student': student,
+            'enrollment': enrollment,
+            'academic_class': academic_class,
+            'grid': grid,
+            'weekdays': WEEKDAYS,
+        },
+    )
+
+
+def _pdf_escape(value):
+    return (
+        unicodedata.normalize('NFKD', str(value))
+        .encode('ascii', 'ignore')
+        .decode('ascii')
+        .replace('\\', '\\\\')
+        .replace('(', '\\(')
+        .replace(')', '\\)')
+    )
+
+
+def _pdf_wrap(value, width):
+    return textwrap.wrap(_pdf_escape(value), width=width) or ['']
+
+
+def _pdf_text_width(text, size):
+    """Rough width estimate for Helvetica text (points) for centering."""
+    return size * 0.52 * len(text)
+
+
+def _timetable_pdf_bytes(academic_class, grid, weekdays, generated_on):
+    """Build a dependency-free single-page PDF (raw PDF 1.4) of one class timetable."""
+    commands = []
+    # Header block
+    commands.append('BT /F2 13 Tf 50 750 Td (RIVERSIDE HIGH SCHOOL) Tj ET')
+    commands.append('BT /F1 10 Tf 50 736 Td (Student Information System) Tj ET')
+    commands.append('BT /F2 15 Tf 50 708 Td (Weekly Timetable) Tj ET')
+    commands.append(
+        f'BT /F1 9 Tf 50 692 Td ({_pdf_escape(str(academic_class.school_year) + " · Grade " + str(academic_class.grade_level) + " · " + str(academic_class.section_code))}) Tj ET'
+    )
+    commands.append(f'BT /F1 9 Tf 50 680 Td (Monday to Friday) Tj ET')
+    commands.append(f'BT /F1 8 Tf 50 668 Td (Generated {generated_on}) Tj ET')
+
+    # Table geometry (centered on page)
+    x0 = 50
+    col_w_period = 56
+    col_w_day = 92
+    n_days = len(weekdays)
+    col_x = [x0 + col_w_period + i * col_w_day for i in range(n_days)]
+    xs = [x0] + col_x
+    widths = [col_w_period] + [col_w_day] * n_days
+    total_w = col_w_period + n_days * col_w_day
+
+    header_cells = ['Period'] + [label for _v, label in weekdays]
+    header_h = 22
+
+    # Compute row blocks and cell text lines (already pdf-escaped)
+    row_blocks = []
+    for row in grid:
+        per_lines = _pdf_wrap(f'Period {row["period"]["number"]}', 14)
+        cell_lines = [per_lines]
+        max_lines = len(per_lines)
+        for cell in row['cells']:
+            if cell['slot']:
+                slot = cell['slot']
+                lines = [slot.get_kind_display()]
+                if slot.class_subject:
+                    lines.append(f'{slot.class_subject.subject.code} · {slot.class_subject.subject.name}')
+                    lines.append(str(slot.class_subject.teacher))
+                else:
+                    lines.append('No subject')
+                if slot.room:
+                    lines.append(slot.room)
+            else:
+                lines = ['—']
+            wrapped = []
+            for ln in lines:
+                wrapped.extend(_pdf_wrap(ln, 18))
+            cell_lines.append(wrapped)
+            max_lines = max(max_lines, len(wrapped))
+        row_h = max_lines * 9.5 + 8
+        row_blocks.append((cell_lines, row_h))
+
+    total_h = header_h + sum(rh for _, rh in row_blocks)
+    table_top = 640
+    table_bottom = table_top - total_h
+
+    # Full table border
+    commands.append(f'{x0} {table_bottom} {total_w} {total_h} re S')
+    # Header fill (gray)
+    commands.append(f'0.85 0.85 0.85 rg {x0} {table_top-header_h} {total_w} {header_h} re f')
+    # Vertical lines
+    cx = x0
+    for w in widths:
+        commands.append(f'{cx} {table_bottom} {cx} {table_top} m S')
+        cx += w
+    commands.append(f'{cx} {table_bottom} {cx} {table_top} m S')
+    # Header bottom line
+    commands.append(f'{x0} {table_top-header_h} {x0 + total_w} {table_top-header_h} m S')
+    # Header text centered
+    cx = x0
+    for i, h in enumerate(header_cells):
+        tw = _pdf_text_width(h, 9)
+        commands.append(f'BT /F2 9 Tf {cx + (widths[i]-tw)/2} {table_top-14} Td ({_pdf_escape(h)}) Tj ET')
+        cx += widths[i]
+
+    # Rows
+    cur_y = table_top - header_h
+    for cell_lines, row_h in row_blocks:
+        commands.append(f'{x0} {cur_y-row_h} {total_w} {row_h} re S')
+        cx = x0
+        for w in widths:
+            commands.append(f'{cx} {cur_y-row_h} {cx} {cur_y} m S')
+            cx += w
+        commands.append(f'{cx} {cur_y-row_h} {cx} {cur_y} m S')
+        # row bottom line
+        commands.append(f'{x0} {cur_y-row_h} {x0 + total_w} {cur_y-row_h} m S')
+        # period cell text centered (top-down within cell)
+        cx = x0
+        ty = cur_y - 10
+        for ln in cell_lines[0]:
+            tw = _pdf_text_width(ln, 7.5)
+            commands.append(f'BT /F1 7.5 Tf {cx + (widths[0]-tw)/2} {ty} Td ({ln}) Tj ET')
+            ty -= 9.5
+        # day cells text centered (top-down within cell)
+        for ci, wrapped in enumerate(cell_lines[1:], start=1):
+            cx = xs[ci]
+            ty = cur_y - 10
+            for ln in wrapped:
+                tw = _pdf_text_width(ln, 7.5)
+                commands.append(f'BT /F1 7.5 Tf {cx + (widths[ci]-tw)/2} {ty} Td ({ln}) Tj ET')
+                ty -= 9.5
+        cur_y -= row_h
+
+    stream = '\n'.join(commands).encode('ascii')
+    return _assemble_pdf(stream)
+
+
+def _assemble_pdf(content_stream):
+    """Wrap a content stream into a minimal single-page PDF document."""
+    objects = [b'']
+    objects.append(b'<< /Type /Catalog /Pages 2 0 R >>')
+    objects.append(b'<< /Type /Pages /Kids [3 0 R] /Count 1 >>')
+    objects.append(
+        b'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] '
+        b'/Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> /Contents 4 0 R >>'
+    )
+    objects.append(b'<< /Length %d >>\nstream\n' % len(content_stream) + content_stream + b'\nendstream')
+    objects.append(b'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>')
+    objects.append(b'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>')
+    output = bytearray(b'%PDF-1.4\n')
+    offsets = [0]
+    for index, obj in enumerate(objects[1:], start=1):
+        offsets.append(len(output))
+        output.extend(f'{index} 0 obj\n'.encode() + obj + b'\nendobj\n')
+    xref = len(output)
+    output.extend(f'xref\n0 {len(objects)}\n0000000000 65535 f \n'.encode())
+    for offset in offsets[1:]:
+        output.extend(f'{offset:010d} 00000 n \n'.encode())
+    output.extend(f'trailer\n<< /Size {len(objects)} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF'.encode())
+    return bytes(output)
+
+
+@login_required
+def export_class_timetable_pdf(request, pk):
+    """Export one class's weekly timetable directly as a PDF file."""
+    if not request.user.is_school_admin:
+        raise Http404()
+    academic_class = get_object_or_404(AcademicClass, pk=pk)
+    period_rows, slots_by_slot = _slot_grid(academic_class)
+    grid = []
+    for row in period_rows:
+        cells = []
+        for weekday, _label in WEEKDAYS:
+            slot = slots_by_slot.get((weekday, row['number']))
+            cells.append({'day': weekday, 'day_label': dict(WEEKDAYS)[weekday], 'slot': slot})
+        grid.append({'period': row, 'cells': cells})
+    pdf = _timetable_pdf_bytes(academic_class, grid, WEEKDAYS, timezone.now().strftime('%b %d, %Y'))
+    filename = f'timetable_{academic_class.school_year}_G{academic_class.grade_level}_{academic_class.section_code}.pdf'
+    return HttpResponse(pdf, content_type='application/pdf', headers={
+        'Content-Disposition': f'attachment; filename="{filename}"',
     })

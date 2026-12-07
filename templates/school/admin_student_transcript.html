@@ -8,8 +8,8 @@
         <p class="text-sm text-slate-700">{{ student.full_name }} · ID {{ student.student_id }}</p>
     </div>
     <div class="flex gap-2">
-        <button class="rh-btn-secondary" onclick="window.print()" type="button">Print preview</button>
-        {% if official_records %}<a class="rh-btn-primary" href="{% url 'school:official_student_transcript_pdf' student.pk %}">Generate transcript PDF</a>{% endif %}
+        <a class="rh-btn-secondary text-xs inline-flex items-center gap-1.5" href="{{ student.get_absolute_url }}">← Back to student</a>
+        <a class="rh-btn-primary text-xs inline-flex items-center gap-1.5" href="{% url 'school:official_student_transcript_pdf' student.pk %}">Generate transcript PDF</a>
     </div>
 </div>
 

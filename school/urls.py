@@ -11,7 +11,7 @@ urlpatterns = [
     path('teaching/timetable/lessons/<int:pk>/', views.teacher_timetable_lesson, name='teacher_timetable_lesson'),
     path('academic/timetable/', views.admin_timetable, name='admin_timetable'),
     path('academic/timetable/classes/<int:pk>/', views.class_timetable, name='class_timetable'),
-    path('academic/timetable/periods/', views.period_list, name='period_list'),
+    path('academic/timetable/classes/<int:pk>/export/pdf/', views.export_class_timetable_pdf, name='export_class_timetable_pdf'),
     path('assessments/marks/', views.teacher_assessments, name='teacher_assessments'),
     path('teaching/tasks/', views.teacher_task_list, name='teacher_task_list'),
     path('teaching/attendance/', views.teacher_annual_attendance, name='teacher_annual_attendance'),
@@ -154,6 +154,7 @@ urlpatterns = [
     # School administrators (admin)
     path('admins/', views.AdminListView.as_view(), name='admin_list'),
     path('admins/add/', views.admin_create, name='admin_add'),
+    path('admins/<int:pk>/toggle/', views.admin_toggle_active, name='admin_toggle'),
     # Subjects
     path('subjects/', views.SubjectListView.as_view(), name='subject_list'),
     path('subjects/add/', views.SubjectCreateView.as_view(), name='subject_add'),

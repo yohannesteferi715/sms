@@ -127,55 +127,67 @@
 </div>
 
 {% if grade_feedback_notifications %}
-<div class="mb-6 rounded-xl border border-amber-200 bg-amber-50/70 p-5 shadow-xs">
-    <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+<div class="rh-drawer mb-6" id="drawer-grade-feedback">
+    <div class="rh-drawer-header">
         <div>
             <h2 class="text-base font-semibold text-amber-950">Student Grade Feedback</h2>
             <p class="text-xs text-amber-900/80">Students accepted or rejected a published mark, or left a note for you.</p>
         </div>
         <span class="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-900">{{ grade_feedback_notifications|length }} unread</span>
     </div>
-    <ul class="space-y-2.5 text-sm">
-        {% for n in grade_feedback_notifications %}
-        <li class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-200/70 bg-white px-4 py-3">
-            <div class="min-w-0">
-                <p class="font-medium text-slate-900">
-                    {% if n.is_rejection %}<span class="rounded bg-rose-50 px-1.5 py-0.5 text-xs font-semibold text-rose-700">Rejected</span>{% else %}<span class="rounded bg-indigo-50 px-1.5 py-0.5 text-xs font-semibold text-indigo-700">Note</span>{% endif %}
-                    <span class="ml-1">{{ n.grade.enrollment.student.full_name }}</span>
-                    <span class="font-normal text-slate-500">· {{ n.grade.assignment.title }}</span>
-                </p>
-                {% if n.student_message %}
-                <p class="mt-1 text-xs text-slate-600">“{{ n.student_message|truncatewords:50 }}”</p>
-                {% endif %}
-            </div>
-            <a href="{% url 'school:grade_feedback_notification_read' n.pk %}" class="rh-btn-secondary shrink-0 py-1.5 text-xs">Open grade sheet</a>
-        </li>
-        {% endfor %}
-    </ul>
+    <div class="rh-drawer-body">
+        <ul class="space-y-2.5 text-sm">
+            {% for n in grade_feedback_notifications %}
+            <li class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-200/70 bg-white px-4 py-3">
+                <div class="min-w-0">
+                    <p class="font-medium text-slate-900">
+                        {% if n.is_rejection %}<span class="rounded bg-rose-50 px-1.5 py-0.5 text-xs font-semibold text-rose-700">Rejected</span>{% else %}<span class="rounded bg-indigo-50 px-1.5 py-0.5 text-xs font-semibold text-indigo-700">Note</span>{% endif %}
+                        <span class="ml-1">{{ n.grade.enrollment.student.full_name }}</span>
+                        <span class="font-normal text-slate-500">· {{ n.grade.assignment.title }}</span>
+                    </p>
+                    {% if n.student_message %}
+                    <p class="mt-1 text-xs text-slate-600">“{{ n.student_message|truncatewords:50 }}”</p>
+                    {% endif %}
+                </div>
+                <a href="{% url 'school:grade_feedback_notification_read' n.pk %}" class="rh-btn-secondary shrink-0 py-1.5 text-xs">Open grade sheet</a>
+            </li>
+            {% endfor %}
+        </ul>
+    </div>
+    <div class="rh-drawer-footer">
+        <span class="text-xs text-slate-400">Grade feedback · drag bottom edge to resize</span>
+    </div>
+    <div class="rh-drawer-resize"></div>
 </div>
 {% endif %}
 
 {% if user.is_school_admin %}
 <div class="mb-6 grid gap-6 lg:grid-cols-2">
-    <div class="rh-analytics-panel">
-        <div class="mb-4 flex items-center justify-between gap-2">
+    <div class="rh-drawer mb-0" id="drawer-enrollment-chart">
+        <div class="rh-drawer-header">
             <div>
                 <h2 class="text-base font-semibold text-slate-900">Enrollment by Grade</h2>
                 <p class="text-xs text-slate-500">Active student distribution across grade levels</p>
             </div>
             <a href="{% url 'school:student_list' %}" class="text-xs font-semibold text-indigo-600 hover:underline">All students →</a>
         </div>
-        {% if students_by_grade %}
-        <div class="relative h-56 w-full">
-            <canvas id="dashboardGradeChart" aria-label="Enrollment by grade chart"></canvas>
+        <div class="rh-drawer-body">
+            {% if students_by_grade %}
+            <div class="relative h-56 w-full">
+                <canvas id="dashboardGradeChart" aria-label="Enrollment by grade chart"></canvas>
+            </div>
+            {% else %}
+            <div class="flex h-56 items-center justify-center text-sm text-slate-400">No students enrolled yet.</div>
+            {% endif %}
         </div>
-        {% else %}
-        <div class="flex h-56 items-center justify-center text-sm text-slate-400">No students enrolled yet.</div>
-        {% endif %}
+        <div class="rh-drawer-footer">
+            <span class="text-xs text-slate-400">Enrollment chart · drag bottom edge to resize</span>
+        </div>
+        <div class="rh-drawer-resize"></div>
     </div>
 
-    <div class="rh-analytics-panel flex flex-col">
-        <div class="mb-4 flex items-center justify-between gap-2">
+    <div class="rh-drawer mb-0 flex flex-col" id="drawer-chronic-absence">
+        <div class="rh-drawer-header">
             <div>
                 <h2 class="text-base font-semibold text-slate-900">Students with Frequent Absences</h2>
                 <p class="text-xs text-slate-500">Last 30 days · 4+ absent marks across any class</p>
@@ -184,56 +196,70 @@
             <span class="rounded-full bg-rose-50 px-2.5 py-0.5 text-xs font-semibold text-rose-700">{{ chronic_absence_rows|length }} flagged</span>
             {% endif %}
         </div>
-        {% if chronic_absence_rows %}
-        <ul class="max-h-56 space-y-2 overflow-y-auto pr-1">
-            {% for row in chronic_absence_rows %}
-            <li class="flex items-center justify-between gap-3 rounded-lg border border-rose-100 bg-rose-50/40 px-3.5 py-2.5 text-sm">
-                <a href="{{ row.student.get_absolute_url }}" class="font-medium text-slate-900 hover:text-indigo-600">{{ row.student.full_name }}</a>
-                <span class="rounded-full border border-rose-200 bg-white px-2.5 py-0.5 text-xs font-semibold tabular-nums text-rose-700">{{ row.absent_count }} absent</span>
-            </li>
-            {% endfor %}
-        </ul>
-        {% else %}
-        <div class="flex flex-1 flex-col items-center justify-center rounded-lg border border-dashed border-slate-200 bg-slate-50/60 py-10 text-center">
-            <p class="text-sm font-medium text-slate-600">No chronic absence alerts</p>
-            <p class="mt-1 text-xs text-slate-400">All students have fewer than 4 absences in the last 30 days.</p>
+        <div class="rh-drawer-body flex-1 min-h-0 overflow-hidden">
+            {% if chronic_absence_rows %}
+            <ul class="max-h-56 space-y-2 overflow-y-auto pr-1">
+                {% for row in chronic_absence_rows %}
+                <li class="flex items-center justify-between gap-3 rounded-lg border border-rose-100 bg-rose-50/40 px-3.5 py-2.5 text-sm">
+                    <a href="{{ row.student.get_absolute_url }}" class="font-medium text-slate-900 hover:text-indigo-600">{{ row.student.full_name }}</a>
+                    <span class="rounded-full border border-rose-200 bg-white px-2.5 py-0.5 text-xs font-semibold tabular-nums text-rose-700">{{ row.absent_count }} absent</span>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <div class="flex flex-1 flex-col items-center justify-center rounded-lg border border-dashed border-slate-200 bg-slate-50/60 py-10 text-center">
+                <p class="text-sm font-medium text-slate-600">No chronic absence alerts</p>
+                <p class="mt-1 text-xs text-slate-400">All students have fewer than 4 absences in the last 30 days.</p>
+            </div>
+            {% endif %}
         </div>
-        {% endif %}
+        <div class="rh-drawer-footer">
+            <span class="text-xs text-slate-400">Absence alerts · drag bottom edge to resize</span>
+        </div>
+        <div class="rh-drawer-resize"></div>
     </div>
 </div>
 {% endif %}
 
 <div class="grid gap-6 lg:grid-cols-2">
-    <div class="rh-analytics-panel">
-        <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+    <div class="rh-drawer mb-0" id="drawer-sections">
+        <div class="rh-drawer-header">
             <div>
                 <h2 class="text-base font-semibold text-slate-900">{% if user.is_school_admin %}Recent Class Sections{% else %}Your Class Sections{% endif %}</h2>
                 <p class="text-xs text-slate-500">Quick access to attendance and gradebooks</p>
             </div>
             <input type="search" id="dash-section-filter" placeholder="Filter classes…" class="rh-input w-40 py-1.5 text-xs">
         </div>
-        <ul id="dash-section-list" class="divide-y divide-slate-100">
-            {% for s in recent_sections %}
-            <li class="dash-section-item flex flex-wrap items-center justify-between gap-2 py-3" data-search="{{ s.name|lower }} {{ s.subject.code|lower }} {{ s.school_year|lower }}">
-                <div class="min-w-0">
-                    <a href="{{ s.get_absolute_url }}" class="block truncate font-medium text-slate-900 hover:text-indigo-600">{{ s.name }}</a>
-                    <p class="text-xs text-slate-500">{{ s.subject.code }} · {{ s.school_year }}{% if s.room %} · Room {{ s.room }}{% endif %}</p>
-                </div>
-                <div class="flex shrink-0 gap-1.5 text-xs">
-                    <a href="{% url 'school:section_attendance' s.pk %}" class="rh-btn-emerald-soft px-2.5 py-1.5 text-xs">Attendance</a>
-                    <a href="{% url 'school:section_assignments' s.pk %}" class="rh-btn-violet-soft px-2.5 py-1.5 text-xs">Grades</a>
-                </div>
-            </li>
-            {% empty %}
-            <li class="py-10 text-center text-sm text-slate-500">No class sections yet.{% if user.is_school_admin %} <a href="{% url 'school:section_add' %}" class="font-medium text-indigo-600 hover:underline">Create a class</a>.{% endif %}</li>
-            {% endfor %}
-        </ul>
+        <div class="rh-drawer-body">
+            <ul id="dash-section-list" class="divide-y divide-slate-100">
+                {% for s in recent_sections %}
+                <li class="dash-section-item flex flex-wrap items-center justify-between gap-2 py-3" data-search="{{ s.name|lower }} {{ s.subject.code|lower }} {{ s.school_year|lower }}">
+                    <div class="min-w-0">
+                        <a href="{{ s.get_absolute_url }}" class="block truncate font-medium text-slate-900 hover:text-indigo-600">{{ s.name }}</a>
+                        <p class="text-xs text-slate-500">{{ s.subject.code }} · {{ s.school_year }}{% if s.room %} · Room {{ s.room }}{% endif %}</p>
+                    </div>
+                    <div class="flex shrink-0 gap-1.5 text-xs">
+                        <a href="{% url 'school:section_attendance' s.pk %}" class="rh-btn-emerald-soft px-2.5 py-1.5 text-xs">Attendance</a>
+                        <a href="{% url 'school:section_assignments' s.pk %}" class="rh-btn-violet-soft px-2.5 py-1.5 text-xs">Grades</a>
+                    </div>
+                </li>
+                {% empty %}
+                <li class="py-10 text-center text-sm text-slate-500">No class sections yet.{% if user.is_school_admin %} <a href="{% url 'school:section_add' %}" class="font-medium text-indigo-600 hover:underline">Create a class</a>.{% endif %}</li>
+                {% endfor %}
+            </ul>
+        </div>
+        <div class="rh-drawer-footer">
+            <span class="text-xs text-slate-400">Class sections · drag bottom edge to resize</span>
+        </div>
+        <div class="rh-drawer-resize"></div>
     </div>
 
     <div class="space-y-6">
-        <div class="rh-analytics-panel">
-            <div class="mb-4 flex items-center justify-between gap-2">
-                <h2 class="text-base font-semibold text-slate-900">Announcements</h2>
+        <div class="rh-drawer mb-0" id="drawer-announcements">
+            <div class="rh-drawer-header">
+                <div>
+                    <h2 class="text-base font-semibold text-slate-900">Announcements</h2>
+                </div>
                 <div class="flex items-center gap-3 text-xs">
                     {% if user.is_school_admin %}
                     <a href="{% url 'school:announcement_add' %}" class="font-semibold text-indigo-600 hover:underline">New post</a>
@@ -241,40 +267,56 @@
                     <a href="{% url 'school:announcement_list' %}" class="font-medium text-slate-500 hover:text-slate-800">View all →</a>
                 </div>
             </div>
-            <ul class="divide-y divide-slate-100">
-                {% for a in announcements %}
-                <li class="py-3">
-                    <div class="flex items-center gap-2">
-                        {% if a.pinned %}<span class="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-amber-800">Pinned</span>{% endif %}
-                        <a href="{{ a.get_absolute_url }}" class="truncate text-sm font-medium text-slate-900 hover:text-indigo-600">{{ a.title }}</a>
-                    </div>
-                    <p class="mt-0.5 text-xs text-slate-500">{{ a.created_at|date:"M j" }} · {{ a.author.get_full_name|default:a.author.username }}</p>
-                </li>
-                {% empty %}
-                <li class="py-6 text-center text-sm text-slate-400">No announcements.</li>
-                {% endfor %}
-            </ul>
+            <div class="rh-drawer-body">
+                <ul class="divide-y divide-slate-100">
+                    {% for a in announcements %}
+                    <li class="py-3">
+                        <div class="flex items-center gap-2">
+                            {% if a.pinned %}<span class="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-amber-800">Pinned</span>{% endif %}
+                            <a href="{{ a.get_absolute_url }}" class="truncate text-sm font-medium text-slate-900 hover:text-indigo-600">{{ a.title }}</a>
+                        </div>
+                        <p class="mt-0.5 text-xs text-slate-500">{{ a.created_at|date:"M j" }} · {{ a.author.get_full_name|default:a.author.username }}</p>
+                    </li>
+                    {% empty %}
+                    <li class="py-6 text-center text-sm text-slate-400">No announcements.</li>
+                    {% endfor %}
+                </ul>
+            </div>
+            <div class="rh-drawer-footer">
+                <span class="text-xs text-slate-400">Announcements · drag bottom edge to resize</span>
+            </div>
+            <div class="rh-drawer-resize"></div>
         </div>
 
-        <div class="rh-analytics-panel">
-            <div class="mb-4 flex items-center justify-between gap-2">
-                <h2 class="text-base font-semibold text-slate-900">Upcoming School Dates</h2>
+        <div class="rh-drawer mb-0" id="drawer-school-dates">
+            <div class="rh-drawer-header">
+                <div>
+                    <h2 class="text-base font-semibold text-slate-900">Upcoming School Dates</h2>
+                </div>
                 {% if user.is_school_admin %}
-                <a href="{% url 'school:calendar_event_list' %}" class="text-xs font-semibold text-indigo-600 hover:underline">Manage →</a>
+                <div class="flex items-center gap-3 text-xs">
+                    <a href="{% url 'school:calendar_event_list' %}" class="text-xs font-semibold text-indigo-600 hover:underline">Manage →</a>
+                </div>
                 {% endif %}
             </div>
-            <ul class="divide-y divide-slate-100 text-sm">
-                {% for ev in calendar_events %}
-                <li class="flex items-center justify-between gap-2 py-2.5">
-                    <span class="font-medium text-slate-800">{{ ev.title }}</span>
-                    <span class="shrink-0 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-xs text-slate-600">{{ ev.event_date }}</span>
-                </li>
-                {% empty %}
-                <li class="py-6 text-center text-sm text-slate-400">
-                    No calendar events in range.{% if user.is_school_admin %} <a href="{% url 'school:calendar_event_add' %}" class="font-medium text-indigo-600 hover:underline">Add a date</a>.{% endif %}
-                </li>
-                {% endfor %}
-            </ul>
+            <div class="rh-drawer-body">
+                <ul class="divide-y divide-slate-100 text-sm">
+                    {% for ev in calendar_events %}
+                    <li class="flex items-center justify-between gap-2 py-2.5">
+                        <span class="font-medium text-slate-800">{{ ev.title }}</span>
+                        <span class="shrink-0 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-xs text-slate-600">{{ ev.event_date }}</span>
+                    </li>
+                    {% empty %}
+                    <li class="py-6 text-center text-sm text-slate-400">
+                        No calendar events in range.{% if user.is_school_admin %} <a href="{% url 'school:calendar_event_add' %}" class="font-medium text-indigo-600 hover:underline">Add a date</a>.{% endif %}
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+            <div class="rh-drawer-footer">
+                <span class="text-xs text-slate-400">School dates · drag bottom edge to resize</span>
+            </div>
+            <div class="rh-drawer-resize"></div>
         </div>
     </div>
 </div>

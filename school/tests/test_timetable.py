@@ -1,245 +1,226 @@
-from datetime import time, timedelta
-
-from django.core.exceptions import ValidationError
+from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
-from django.utils import timezone
 
 from school.models import (
     AcademicClass,
     AnnualEnrollment,
     ClassSubject,
-    SchoolPeriod,
     Student,
     Subject,
     TeacherProfile,
-    TimetableEntry,
-    TimetableVersion,
-    TimetableVersionPeriod,
+    TimetableSlot,
     User,
 )
 
+User = get_user_model()
 
-class TimetableWorkflowTests(TestCase):
+
+class TimetableSlotTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        cls.admin = User.objects.create_user('timetable_admin', password='strong-password', role=User.Role.ADMIN)
-        cls.superuser = User.objects.create_superuser('timetable_root', password='strong-password')
-        cls.teacher_user = User.objects.create_user('timetable_teacher', password='strong-password')
+        cls.admin = User.objects.create_user(
+            username='tt_admin', password='strong-password', role=User.Role.ADMIN, is_staff=True
+        )
+        cls.teacher_user = User.objects.create_user(
+            username='tt_teacher', password='strong-password', role=User.Role.TEACHER
+        )
         cls.teacher = TeacherProfile.objects.create(user=cls.teacher_user, employee_id='TT-01')
-        cls.other_teacher_user = User.objects.create_user('timetable_teacher2', password='strong-password')
+        cls.other_teacher_user = User.objects.create_user(
+            username='tt_teacher2', password='strong-password', role=User.Role.TEACHER
+        )
         cls.other_teacher = TeacherProfile.objects.create(user=cls.other_teacher_user, employee_id='TT-02')
         cls.student_user = User.objects.create_user(
-            'timetable_student', password='strong-password', role=User.Role.STUDENT
+            username='tt_student', password='strong-password', role=User.Role.STUDENT
         )
         cls.student = Student.objects.create(
-            student_id='TT-STU-1',
-            first_name='Sam',
-            last_name='Student',
-            grade_level=Student.GradeLevel.EIGHTH,
-            user=cls.student_user,
+            student_id='TT-STU-1', first_name='Sam', last_name='Student',
+            grade_level=Student.GradeLevel.EIGHTH, user=cls.student_user,
         )
-        cls.class_a = AcademicClass.objects.create(
-            school_year='2026-2027', grade_level=8, section_code='A'
-        )
-        cls.class_b = AcademicClass.objects.create(
-            school_year='2026-2027', grade_level=8, section_code='B'
-        )
-        cls.subject_a = Subject.objects.create(code='TTBIO', name='Biology')
-        cls.subject_b = Subject.objects.create(code='TTMATH', name='Mathematics')
+        cls.class_a = AcademicClass.objects.create(school_year='2026-2027', grade_level=8, section_code='A')
+        cls.class_b = AcademicClass.objects.create(school_year='2026-2027', grade_level=8, section_code='B')
+        cls.subject = Subject.objects.create(code='TTBIO', name='Biology')
         cls.offering_a = ClassSubject.objects.create(
-            academic_class=cls.class_a, subject=cls.subject_a, teacher=cls.teacher
+            academic_class=cls.class_a, subject=cls.subject, teacher=cls.teacher
         )
         cls.offering_b = ClassSubject.objects.create(
-            academic_class=cls.class_b, subject=cls.subject_b, teacher=cls.teacher
+            academic_class=cls.class_b, subject=cls.subject, teacher=cls.other_teacher
         )
-        cls.class_b_other_offering = ClassSubject.objects.create(
-            academic_class=cls.class_b,
-            subject=Subject.objects.create(code='TTENG', name='English'),
-            teacher=cls.other_teacher,
-        )
-        cls.enrollment = AnnualEnrollment.objects.create(student=cls.student, academic_class=cls.class_a)
-
-    def make_version(self, academic_class, *, start=None, end=None, state=TimetableVersion.State.PUBLISHED):
-        return TimetableVersion.objects.create(
-            academic_class=academic_class,
-            effective_from=start or timezone.localdate() - timedelta(days=2),
-            effective_to=end,
-            state=state,
-            published_at=timezone.now() if state == TimetableVersion.State.PUBLISHED else None,
+        cls.enrollment = AnnualEnrollment.objects.create(
+            student=cls.student, academic_class=cls.class_a, status=AnnualEnrollment.Status.ACTIVE
         )
 
-    def make_period(self, version, *, start=time(8, 0), end=time(8, 40), order=1):
-        return TimetableVersionPeriod.objects.create(
-            version=version,
-            name=f'Period {order}',
-            starts_at=start,
-            ends_at=end,
-            kind=SchoolPeriod.Kind.TEACHING,
-            display_order=order,
-        )
-
-    def make_entry(self, version, period, offering, *, day=0, room='Room 1'):
-        return TimetableEntry.objects.create(
-            version=version,
-            weekday=day,
-            period=period,
-            class_subject=offering,
-            room=room,
-        )
-
-    def test_schedule_rejects_teacher_and_room_conflicts_across_classes(self):
-        published = self.make_version(self.class_a)
-        published_period = self.make_period(published)
-        self.make_entry(published, published_period, self.offering_a)
-
-        draft = self.make_version(self.class_b, state=TimetableVersion.State.DRAFT)
-        overlapping_period = self.make_period(draft, start=time(8, 20), end=time(9, 0))
-        teacher_conflict = TimetableEntry(
-            version=draft,
-            weekday=0,
-            period=overlapping_period,
-            class_subject=self.offering_b,
-            room='Room 2',
-        )
-        with self.assertRaises(ValidationError) as raised:
-            teacher_conflict.full_clean()
-        self.assertIn('already teaching', str(raised.exception))
-
-        room_conflict = TimetableEntry(
-            version=draft,
-            weekday=0,
-            period=overlapping_period,
-            class_subject=self.class_b_other_offering,
-            room='room 1',
-        )
-        with self.assertRaises(ValidationError) as raised:
-            room_conflict.full_clean()
-        self.assertIn('already assigned', str(raised.exception))
-
-    def test_publish_rejects_conflicts_and_preserves_published_history(self):
-        published = self.make_version(self.class_a)
-        published_period = self.make_period(published)
-        self.make_entry(published, published_period, self.offering_a)
-        draft = self.make_version(self.class_b, state=TimetableVersion.State.DRAFT)
-        draft_period = self.make_period(draft, start=time(8, 20), end=time(9, 0))
-        self.make_entry(draft, draft_period, self.offering_b, room='Room 2')
-
-        self.client.force_login(self.admin)
-        response = self.client.post(
-            reverse('school:class_timetable', args=[self.class_b.pk]),
-            {'action': 'publish', 'version_id': draft.pk},
-        )
-        self.assertRedirects(response, f"{reverse('school:class_timetable', args=[self.class_b.pk])}?version={draft.pk}")
-        draft.refresh_from_db()
-        published.refresh_from_db()
-        self.assertEqual(draft.state, TimetableVersion.State.DRAFT)
-        self.assertEqual(published.state, TimetableVersion.State.PUBLISHED)
-
-    def test_published_entry_keeps_teacher_and_subject_snapshots(self):
-        version = self.make_version(self.class_a)
-        period = self.make_period(version)
-        entry = self.make_entry(version, period, self.offering_a)
-        self.offering_a.teacher = self.other_teacher
-        self.offering_a.subject.name = 'Renamed Biology'
-        self.offering_a.subject.save()
-        self.offering_a.save()
-        entry.refresh_from_db()
-        self.assertEqual(entry.teacher_id, self.teacher.pk)
-        self.assertEqual(entry.teacher_label, str(self.teacher))
-        self.assertEqual(entry.subject_label, 'Biology')
-
-    def test_class_cannot_have_overlapping_lessons(self):
-        version = self.make_version(self.class_a, state=TimetableVersion.State.DRAFT)
-        first_period = self.make_period(version)
-        second_period = self.make_period(version, start=time(8, 20), end=time(9, 0), order=2)
-        self.make_entry(version, first_period, self.offering_a)
-        overlapping_entry = TimetableEntry(
-            version=version,
-            weekday=0,
-            period=second_period,
-            class_subject=self.offering_a,
-        )
-        with self.assertRaises(ValidationError) as raised:
-            overlapping_entry.full_clean()
-        self.assertIn('already has a lesson', str(raised.exception))
-
-    def test_admin_only_timetable_controls_and_teacher_portal_scope(self):
-        version = self.make_version(self.class_a)
-        period = self.make_period(version)
-        entry = self.make_entry(version, period, self.offering_a)
-
+    def test_admin_only_access(self):
         self.client.force_login(self.admin)
         self.assertEqual(self.client.get(reverse('school:admin_timetable')).status_code, 200)
-        self.assertEqual(self.client.get(reverse('school:class_timetable', args=[self.class_a.pk])).status_code, 200)
-
+        self.assertEqual(
+            self.client.get(reverse('school:class_timetable', args=[self.class_a.pk])).status_code, 200
+        )
         self.client.force_login(self.teacher_user)
         self.assertEqual(self.client.get(reverse('school:admin_timetable')).status_code, 404)
-        self.assertEqual(self.client.get(reverse('school:period_list')).status_code, 404)
-        teacher_page = self.client.get(reverse('school:teacher_timetable'))
-        self.assertEqual(teacher_page.status_code, 200)
-        self.assertContains(teacher_page, 'Biology')
-        self.assertEqual(self.client.get(reverse('school:teacher_timetable_lesson', args=[entry.pk])).status_code, 200)
-        self.client.force_login(self.other_teacher_user)
-        self.assertEqual(self.client.get(reverse('school:teacher_timetable_lesson', args=[entry.pk])).status_code, 404)
-
-    def test_student_sees_only_the_published_timetable_for_their_enrolled_class(self):
-        version = self.make_version(self.class_a)
-        period = self.make_period(version)
-        self.make_entry(version, period, self.offering_a, room='A-12')
-
-        other_version = self.make_version(self.class_b)
-        other_period = self.make_period(other_version)
-        self.make_entry(other_version, other_period, self.class_b_other_offering, room='B-08')
-
-        self.client.force_login(self.student_user)
-        response = self.client.get(reverse('school:student_timetable'))
-        self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'Grade 8 · A')
-        self.assertContains(response, 'Biology')
-        self.assertContains(response, 'A-12')
-        self.assertNotContains(response, 'English')
-        self.assertNotContains(response, 'B-08')
-
-    def test_admin_can_create_draft_add_lesson_publish_and_student_sees_it(self):
-        SchoolPeriod.objects.create(
-            name='Period 1',
-            starts_at=time(8, 0),
-            ends_at=time(8, 40),
-            kind=SchoolPeriod.Kind.TEACHING,
-            display_order=1,
+        self.assertEqual(
+            self.client.get(reverse('school:class_timetable', args=[self.class_a.pk])).status_code, 404
         )
+
+    def test_admin_adds_slot_and_sees_it_on_grid(self):
         self.client.force_login(self.admin)
-        class_url = reverse('school:class_timetable', args=[self.class_a.pk])
-        created = self.client.post(
-            class_url,
-            {'action': 'create_draft', 'effective_from': timezone.localdate().isoformat()},
-        )
-        self.assertEqual(created.status_code, 302)
-        draft = TimetableVersion.objects.get(academic_class=self.class_a, state=TimetableVersion.State.DRAFT)
-        period = draft.periods.get()
-
-        added = self.client.post(
-            class_url,
+        url = reverse('school:class_timetable', args=[self.class_a.pk])
+        response = self.client.post(
+            url,
             {
-                'action': 'add_entry',
-                'version_id': draft.pk,
-                'weekday': TimetableEntry.Weekday.MONDAY,
-                'period': period.pk,
+                'action': 'add_slot',
+                'weekday': TimetableSlot.Weekday.MONDAY,
+                'period_number': 1,
+                'kind': TimetableSlot.Kind.TEACHING,
                 'class_subject': self.offering_a.pk,
                 'room': 'A-12',
             },
         )
-        self.assertEqual(added.status_code, 302)
-        self.assertEqual(draft.entries.count(), 1)
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(self.class_a.timetable_slots.count(), 1)
+        slot = self.class_a.timetable_slots.get()
+        self.assertEqual(slot.room, 'A-12')
 
-        published = self.client.post(class_url, {'action': 'publish', 'version_id': draft.pk})
-        self.assertEqual(published.status_code, 302)
-        draft.refresh_from_db()
-        self.assertEqual(draft.state, TimetableVersion.State.PUBLISHED)
+        grid = self.client.get(url)
+        self.assertContains(grid, 'Biology')
+        self.assertContains(grid, 'A-12')
+
+    def test_admin_adds_free_period_without_subject(self):
+        self.client.force_login(self.admin)
+        url = reverse('school:class_timetable', args=[self.class_a.pk])
+        response = self.client.post(
+            url,
+            {
+                'action': 'add_slot',
+                'weekday': TimetableSlot.Weekday.WEDNESDAY,
+                'period_number': 2,
+                'kind': TimetableSlot.Kind.FREE,
+                'class_subject': '',
+                'room': '',
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+        slot = self.class_a.timetable_slots.get()
+        self.assertIsNone(slot.class_subject_id)
+
+    def test_teacher_and_student_see_their_timetable(self):
+        self.client.force_login(self.admin)
+        self.client.post(
+            reverse('school:class_timetable', args=[self.class_a.pk]),
+            {
+                'action': 'add_slot',
+                'weekday': TimetableSlot.Weekday.MONDAY,
+                'period_number': 1,
+                'kind': TimetableSlot.Kind.TEACHING,
+                'class_subject': self.offering_a.pk,
+                'room': 'A-12',
+            },
+        )
+
+        self.client.force_login(self.teacher_user)
+        page = self.client.get(reverse('school:teacher_timetable'))
+        self.assertEqual(page.status_code, 200)
+        self.assertContains(page, 'Biology')
+        self.assertContains(page, 'Grade 8 · A')
+
+        # Other teacher should not see this class's slot
+        self.client.force_login(self.other_teacher_user)
+        other_page = self.client.get(reverse('school:teacher_timetable'))
+        self.assertNotContains(other_page, 'Biology')
 
         self.client.force_login(self.student_user)
-        portal = self.client.get(reverse('school:student_timetable'))
-        self.assertEqual(portal.status_code, 200)
-        self.assertContains(portal, 'Biology')
-        self.assertContains(portal, 'A-12')
+        student_page = self.client.get(reverse('school:student_timetable'))
+        self.assertEqual(student_page.status_code, 200)
+        self.assertContains(student_page, 'Grade 8 · A')
+        self.assertContains(student_page, 'Biology')
+        self.assertContains(student_page, 'A-12')
+
+    def test_student_without_enrolled_class_sees_empty_timetable(self):
+        other_student = Student.objects.create(
+            student_id='TT-STU-2', first_name='No', last_name='Class',
+            grade_level=Student.GradeLevel.EIGHTH,
+        )
+        other_user = User.objects.create_user(
+            username='tt_noclass', password='strong-password', role=User.Role.STUDENT
+        )
+        other_student.user = other_user
+        other_student.save()
+        self.client.force_login(other_user)
+        response = self.client.get(reverse('school:student_timetable'))
+        self.assertEqual(response.status_code, 200)
+
+    def test_slot_edit_and_delete(self):
+        self.client.force_login(self.admin)
+        TimetableSlot.objects.create(
+            academic_class=self.class_a, weekday=0, period_number=2,
+            class_subject=self.offering_a,
+        )
+        slot = self.class_a.timetable_slots.get()
+        url = reverse('school:class_timetable', args=[self.class_a.pk])
+
+        self.client.post(
+            f'{url}?edit={slot.pk}',
+            {
+                'action': 'update_slot',
+                'weekday': TimetableSlot.Weekday.TUESDAY,
+                'period_number': 3,
+                'kind': TimetableSlot.Kind.TEACHING,
+                'class_subject': self.offering_a.pk,
+                'room': 'B-01',
+            },
+        )
+        slot.refresh_from_db()
+        self.assertEqual(slot.weekday, TimetableSlot.Weekday.TUESDAY)
+        self.assertEqual(slot.period_number, 3)
+        self.assertEqual(slot.room, 'B-01')
+
+        self.client.post(f'{url}?edit={slot.pk}', {'action': 'delete_slot'})
+        self.assertEqual(self.class_a.timetable_slots.count(), 0)
+
+    def test_teacher_cannot_teach_two_classes_same_period(self):
+        self.client.force_login(self.admin)
+        url_a = reverse('school:class_timetable', args=[self.class_a.pk])
+        url_b = reverse('school:class_timetable', args=[self.class_b.pk])
+
+        # Class A gets the same teacher on Monday period 1
+        self.client.post(
+            url_a,
+            {
+                'action': 'add_slot',
+                'weekday': TimetableSlot.Weekday.MONDAY,
+                'period_number': 1,
+                'kind': TimetableSlot.Kind.TEACHING,
+                'class_subject': self.offering_a.pk,
+                'room': 'A-12',
+            },
+        )
+        self.assertEqual(self.class_a.timetable_slots.count(), 1)
+
+        # Give class B a class subject with the SAME teacher as class A's offering
+        shared_subject = Subject.objects.create(code='SHARED', name='Shared Subject')
+        shared_offering = ClassSubject.objects.create(
+            academic_class=self.class_b,
+            subject=shared_subject,
+            teacher=self.teacher,
+        )
+
+        # Class B tries to use that same teacher on Monday period 1
+        response = self.client.post(
+            url_b,
+            {
+                'action': 'add_slot',
+                'weekday': TimetableSlot.Weekday.MONDAY,
+                'period_number': 1,
+                'kind': TimetableSlot.Kind.TEACHING,
+                'class_subject': shared_offering.pk,
+                'room': 'B-12',
+            },
+        )
+        self.assertEqual(response.status_code, 200)  # form re-rendered with error
+        form = response.context['form']
+        self.assertFalse(form.is_valid())
+        self.assertIn(
+            'already teaching',
+            ' '.join(form.non_field_errors()),
+        )
+        self.assertEqual(self.class_b.timetable_slots.count(), 0)

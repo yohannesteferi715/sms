@@ -1,6 +1,8 @@
 # Riverside High — Student Information System
 
-A Django application for managing students, class sections, grades, attendance, announcements, and a student portal. The UI uses Tailwind CSS via [django-tailwind](https://django-tailwind.readthedocs.io/).
+> **Project status: not finished.** This is an active work-in-progress. Expect ongoing improvements, feature additions, and bug fixes. Some workflows may be incomplete or change between releases. Back up any data before upgrading.
+
+A Django application for managing students, class sections, grades, attendance, announcements, timetables, and a student portal. The UI uses Tailwind CSS via [django-tailwind](https://django-tailwind.readthedocs.io/).
 
 **Full user and feature documentation:** see **[docs/SYSTEM_GUIDE.md](docs/SYSTEM_GUIDE.md)** (roles, workflows, grades, attendance, analytics, URLs, troubleshooting).
 
@@ -86,3 +88,7 @@ python manage.py check --deploy
 ## License
 
 Proprietary / internal use unless you attach a separate license.
+
+## Project status
+
+This project is **not finished**. It is under active development and will receive further improvements, additional features, and debugging. Treat it as a work-in-progress: workflows may change, some UI flows may be incomplete, and not all reported issues are resolved yet. Contributions and issue reports are welcome.

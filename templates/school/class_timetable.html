@@ -1,20 +1,168 @@
 {% extends "base.html" %}
 {% block title %}Grade {{ academic_class.grade_level }} · {{ academic_class.section_code }} timetable · Riverside High{% endblock %}
 {% block content %}
-<div class="mb-6 flex flex-wrap items-end justify-between gap-4"><div><a href="{% url 'school:admin_timetable' %}" class="text-sm font-medium text-indigo-600 hover:underline">← Timetable management</a><p class="rh-eyebrow mt-4">{{ academic_class.school_year }}</p><h1 class="rh-page-title">Grade {{ academic_class.grade_level }} · {{ academic_class.section_code }} timetable</h1><p class="rh-page-subtitle">Subjects and teachers are selected from this class’s assigned offerings.</p></div><a href="{% url 'school:class_subject_list' %}" class="rh-btn-secondary">Manage class subjects</a></div>
+<style>
+  @media print {
+    .rh-app-bg, body { background: #fff !important; }
+    #app-sidebar, header, footer, .no-print { display: none !important; }
+    main, .rh-app-bg, #timetable-grid, section { margin: 0 !important; padding: 0 !important; border: none !important; box-shadow: none !important; }
+    table { border-collapse: collapse !important; width: 100% !important; }
+    thead { display: table-header-group !important; }
+    tr { break-inside: avoid !important; page-break-inside: avoid !important; }
+    th, td { border: 1px solid #374151 !important; background: #fff !important; color: #111827 !important; padding: 5px 7px !important; }
+    th { background: #f3f4f6 !important; }
+    td { height: 64px !important; vertical-align: top !important; }
+    span[class*="bg-"][class*="-50"] { background: #e5e7eb !important; border: 1px solid #9ca3af !important; color: #111827 !important; }
+    p, span { color: #111827 !important; }
+    .text-slate-500, .text-slate-400 { color: #4b5563 !important; }
+  }
+  .slot-dialog { display: none; position: fixed; inset: 0; z-index: 50; }
+  .slot-dialog.open { display: block; }
+  .slot-dialog-backdrop { position: absolute; inset: 0; background: rgba(15, 23, 42, 0.45); backdrop-filter: blur(4px); }
+  .slot-dialog-panel { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 92%; max-width: 480px; max-height: 90vh; overflow-y: auto; background: #fff; border: 1px solid #e2e8f0; border-radius: 1rem; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25); padding: 1.5rem; }
+  .slot-dialog-header { display: flex; items-center: justify-between; gap: 1rem; margin-bottom: 1rem; }
+  .slot-dialog-title { font-size: 1.125rem; font-weight: 600; color: #0f172a; }
+  .slot-dialog-close { background: none; border: none; cursor: pointer; color: #64748b; line-height: 1; padding: 0.25rem; }
+  .slot-dialog-close:hover { color: #0f172a; }
+  .slot-dialog-body { display: grid; gap: 1rem; }
+  .slot-dialog-field { display: flex; flex-direction: column; gap: 0.25rem; }
+  .slot-dialog-label { font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #64748b; }
+  .slot-dialog-actions { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid #f1f5f9; }
+</style>
+<div class="mb-6 flex flex-wrap items-start justify-between gap-4 lg:items-center">
+  <div>
+    <a href="{% url 'school:admin_timetable' %}" class="text-sm font-medium text-indigo-600 hover:underline inline-flex items-center gap-1.5">← Timetable management</a>
+    <p class="rh-eyebrow mt-2">{{ academic_class.school_year }}</p>
+    <h1 class="rh-page-title">Grade {{ academic_class.grade_level }} · {{ academic_class.section_code }} timetable</h1>
+    <p class="rh-page-subtitle">Weekly grid (Monday to Friday). Click a cell to add or edit a period.</p>
+  </div>
+  <div class="flex flex-wrap gap-2 no-print">
+    <a href="{% url 'school:export_class_timetable_pdf' academic_class.pk %}" class="rh-btn-secondary text-xs inline-flex items-center gap-1.5">Export PDF</a>
+    <a href="{% url 'school:academic_class_detail' academic_class.pk %}" class="rh-btn-secondary text-xs inline-flex items-center gap-1.5">Open class workspace →</a>
+  </div>
+</div>
 
-<div class="mb-6 flex flex-wrap gap-2">{% for item in versions %}<a href="?version={{ item.pk }}" class="rounded-full px-3 py-1.5 text-xs font-semibold {% if version.pk == item.pk %}bg-indigo-600 text-white{% else %}border border-slate-200 bg-white text-slate-600{% endif %}">{{ item.get_state_display }} · {{ item.effective_from|date:'M j, Y' }}{% if item.effective_to %} – {{ item.effective_to|date:'M j, Y' }}{% endif %}</a>{% empty %}<span class="text-sm text-slate-500">No timetable versions yet.</span>{% endfor %}</div>
+<div id="timetable-grid" class="mb-6 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+  <div class="border-b border-slate-100 px-6 py-4 flex items-start justify-between gap-3 sm:flex-row sm:items-center">
+    <div>
+      <h2 class="font-semibold text-slate-900">Weekly timetable</h2>
+      <p class="mt-1 text-xs text-slate-500">Rows are period numbers; columns are Monday to Friday.</p>
+    </div>
+    <button type="button" class="rh-btn-primary text-xs inline-flex items-center gap-1.5 no-print" onclick="openSlotDialog()">Add slot →</button>
+  </div>
 
-{% if version %}
-<section class="mb-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-    <div class="mb-4 flex flex-wrap items-start justify-between gap-3"><div><h2 class="text-lg font-semibold text-slate-900">{{ version.get_state_display }} version</h2><p class="mt-1 text-sm text-slate-500">{% if version.state == 'published' %}Published {{ version.published_at|date:'M j, Y, g:i a'|default:'—' }}{% else %}Changes stay private until published.{% endif %}</p></div>{% if version.state == 'draft' %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="publish"><input type="hidden" name="version_id" value="{{ version.pk }}"><button class="rh-btn-primary" type="submit">Publish timetable</button></form>{% endif %}</div>
-    <form method="post" class="flex flex-wrap items-end gap-3 border-t border-slate-100 pt-4">{% csrf_token %}<input type="hidden" name="action" value="save_dates"><input type="hidden" name="version_id" value="{{ version.pk }}">{% for field in dates_form %}<label class="text-xs font-semibold text-slate-600">{{ field.label }}{{ field }}{% for error in field.errors %}<span class="block text-rose-600">{{ error }}</span>{% endfor %}</label>{% endfor %}<button class="rh-btn-secondary" type="submit">Save dates</button>{% for error in dates_form.non_field_errors %}<p class="w-full text-sm text-rose-600">{{ error }}</p>{% endfor %}</form>
-</section>
+  <div class="overflow-x-auto">
+    <table class="min-w-full text-left text-sm">
+      <thead class="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+        <tr>
+          <th class="sticky left-0 bg-white px-4 py-3">Period</th>
+          {% for _value, label in weekdays %}<th class="min-w-52 px-4 py-3 text-center">{{ label }}</th>{% endfor %}
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+      {% for row in grid %}
+        <tr>
+          <th class="sticky left-0 min-w-36 bg-white px-4 py-3 text-left font-semibold text-slate-800">{{ row.period.label }}</th>
+          {% for cell in row.cells %}
+            <td class="min-w-52 px-4 py-4 align-top text-center">
+              {% if cell.slot %}
+                <div class="inline-block">
+                  <div class="flex items-center justify-center gap-1.5 mb-1">
+                    <span class="inline-flex items-center gap-1 rounded bg-{{ cell.slot.kind|default:'teaching' }}-50 px-2 py-0.5 text-[10px] font-semibold text-{{ cell.slot.kind|default:'indigo' }}-700">
+                      {{ cell.slot.get_kind_display }}
+                    </span>
+                  </div>
+                  {% if cell.slot.class_subject %}
+                    <p class="font-semibold text-slate-900 text-xs leading-tight">{{ cell.slot.class_subject.subject.code }} · {{ cell.slot.class_subject.subject.name }}</p>
+                    <p class="mt-0.5 text-xs text-slate-500">{{ cell.slot.class_subject.teacher }}</p>
+                  {% else %}
+                    <p class="font-semibold text-slate-900 text-xs leading-tight">No subject</p>
+                  {% endif %}
+                  {% if cell.slot.room %}<p class="mt-0.5 text-xs text-slate-400">{{ cell.slot.room }}</p>{% endif %}
+                </div>
+                <div class="flex flex-wrap justify-center gap-1 mt-2">
+                  <button type="button" class="text-[10px] font-medium text-indigo-600 hover:underline px-1.5 py-0.5 no-print" onclick="openSlotDialog({{ cell.slot.pk }})">Edit</button>
+                  <form method="post" class="inline no-print">{% csrf_token %}<input type="hidden" name="action" value="delete_slot"><input type="hidden" name="edit" value="{{ cell.slot.pk }}"><button type="submit" class="text-[10px] font-medium text-rose-600 hover:underline px-1.5 py-0.5" onclick="return confirm('Remove this slot?')">Remove</button></form>
+                </div>
+              {% else %}
+                <div class="flex flex-col items-center justify-center h-full text-slate-300">
+                  <span class="text-xs">—</span>
+                  <button type="button" class="mt-1.5 text-[10px] font-medium text-indigo-600 hover:underline px-1.5 py-0.5 no-print" onclick="openSlotDialog(null, {{ cell.day }}, {{ row.period.number }})">Add</button>
+                </div>
+              {% endif %}
+            </td>
+          {% endfor %}
+        </tr>
+      {% empty %}
+        <tr><td colspan="7" class="px-4 py-12 text-center text-slate-500">No periods defined yet.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
 
-<section class="mb-6 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"><div class="border-b border-slate-100 px-5 py-4"><h2 class="font-semibold text-slate-900">Weekly timetable</h2><p class="mt-1 text-xs text-slate-500">Period times are saved as a snapshot with this timetable version.</p></div><div class="overflow-x-auto"><table class="min-w-full text-left text-xs"><thead class="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr><th class="sticky left-0 bg-slate-50 px-3 py-3">Period</th>{% for value,label in weekdays %}<th class="min-w-36 px-3 py-3">{{ label }}</th>{% endfor %}</tr></thead><tbody class="divide-y divide-slate-100">{% for row in grid_rows %}<tr><th class="sticky left-0 min-w-36 bg-white px-3 py-3 text-left font-semibold text-slate-800">{{ row.period.name }}<span class="mt-1 block font-normal text-slate-500">{{ row.period.starts_at|time:'H:i' }}–{{ row.period.ends_at|time:'H:i' }}</span></th>{% for cell in row.cells %}<td class="min-w-36 px-3 py-3 align-top">{% if row.period.kind == 'teaching' and cell.entry %}<p class="font-semibold text-slate-900">{{ cell.entry.subject_label }}</p><p class="mt-1 text-slate-600">{{ cell.entry.teacher_label }}</p>{% if cell.entry.room %}<p class="mt-1 text-slate-500">{{ cell.entry.room }}</p>{% endif %}{% if version.state == 'draft' %}<form method="post" class="mt-2">{% csrf_token %}<input type="hidden" name="action" value="delete_entry"><input type="hidden" name="version_id" value="{{ version.pk }}"><input type="hidden" name="entry_id" value="{{ cell.entry.pk }}"><button class="text-[11px] font-medium text-rose-600 hover:underline">Remove</button></form>{% endif %}{% elif row.period.kind != 'teaching' %}<span class="rounded-full bg-amber-50 px-2 py-1 font-medium text-amber-800">{{ row.period.get_kind_display }}</span>{% else %}<span class="text-slate-300">—</span>{% endif %}</td>{% endfor %}</tr>{% empty %}<tr><td colspan="8" class="px-4 py-8 text-center text-sm text-slate-500">This version has no period snapshots.</td></tr>{% endfor %}</tbody></table></div></section>
-
-{% if version.state == 'draft' %}<section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><div class="mb-4"><h2 class="text-lg font-semibold text-slate-900">Add a lesson</h2><p class="mt-1 text-sm text-slate-500">Choose an assigned subject and teacher pair. Conflicting class, teacher, or room bookings are blocked.</p></div><form method="post" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{% csrf_token %}<input type="hidden" name="action" value="add_entry"><input type="hidden" name="version_id" value="{{ version.pk }}">{% for field in entry_form %}<label class="text-xs font-semibold text-slate-600">{{ field.label }}{{ field }}{% for error in field.errors %}<span class="mt-1 block text-rose-600">{{ error }}</span>{% endfor %}</label>{% endfor %}<div class="flex items-end"><button type="submit" class="rh-btn-primary w-full">Add lesson</button></div>{% for error in entry_form.non_field_errors %}<p class="sm:col-span-2 lg:col-span-4 text-sm text-rose-600">{{ error }}</p>{% endfor %}</form></section>{% endif %}
-{% else %}
-<section class="mb-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><h2 class="font-semibold text-slate-900">Start a timetable draft</h2><p class="mt-1 text-sm text-slate-500">A draft begins as a copy of the latest published schedule, or uses the active school periods for a new class.</p><form method="post" class="mt-4 flex flex-wrap items-end gap-3">{% csrf_token %}<input type="hidden" name="action" value="create_draft"><label class="text-xs font-semibold text-slate-600">Effective from<input type="date" name="effective_from" required class="rh-input mt-1"></label><button class="rh-btn-primary" type="submit">Create draft</button></form></section>
+{% if not editing %}
+<div class="slot-dialog" id="slotDialog">
+  <div class="slot-dialog-backdrop" onclick="closeSlotDialog()"></div>
+  <div class="slot-dialog-panel">
+    <div class="slot-dialog-header">
+      <span class="slot-dialog-title" id="slotDialogTitle">Add timetable slot</span>
+      <button type="button" class="slot-dialog-close" onclick="closeSlotDialog()" aria-label="Close">×</button>
+    </div>
+    <form method="post" id="slotForm" class="slot-dialog-body">{% csrf_token %}<input type="hidden" name="action" value="add_slot"><input type="hidden" name="slot_id" id="slotIdField" value="">
+      <div class="slot-dialog-field">
+        <span class="slot-dialog-label">Weekday</span>{{ form.weekday }}
+      </div>
+      <div class="slot-dialog-field">
+        <span class="slot-dialog-label">Period</span>{{ form.period_number }}
+      </div>
+      <div class="slot-dialog-field">
+        <span class="slot-dialog-label">Type</span>{{ form.kind }}
+      </div>
+      <div class="slot-dialog-field">
+        <span class="slot-dialog-label">Subject · Teacher</span>{{ form.class_subject }}
+      </div>
+      <div class="slot-dialog-field">
+        <span class="slot-dialog-label">Room</span>{{ form.room }}
+      </div>
+      {% for error in form.non_field_errors %}<p class="text-sm text-rose-600">{{ error }}</p>{% endfor %}
+      <div class="slot-dialog-actions">
+        <button type="button" class="rh-btn-secondary text-xs px-3 py-1.5" onclick="closeSlotDialog()">Cancel</button>
+        <button type="submit" class="rh-btn-primary text-xs px-3 py-1.5">Save slot</button>
+      </div>
+    </form>
+  </div>
+</div>
 {% endif %}
+
+<script>
+  function openSlotDialog(slotId, weekday, periodNumber) {
+    const dialog = document.getElementById('slotDialog');
+    const form = document.getElementById('slotForm');
+    const title = document.getElementById('slotDialogTitle');
+    const idField = document.getElementById('slotIdField');
+    if (!dialog) return;
+    dialog.classList.add('open');
+    if (slotId) {
+      title.textContent = 'Edit timetable slot';
+      form.action = '{% url "school:class_timetable" academic_class.pk %}';
+      idField.value = slotId;
+      const hiddenAction = form.querySelector('input[name="action"]');
+      hiddenAction.value = 'update_slot';
+    } else {
+      title.textContent = 'Add timetable slot';
+      form.action = '{% url "school:class_timetable" academic_class.pk %}';
+      idField.value = '';
+      const hiddenAction = form.querySelector('input[name="action"]');
+      hiddenAction.value = 'add_slot';
+      if (weekday !== undefined) form.weekday.value = weekday;
+      if (periodNumber !== undefined) form.period_number.value = periodNumber;
+    }
+  }
+  function closeSlotDialog() {
+    const dialog = document.getElementById('slotDialog');
+    if (dialog) dialog.classList.remove('open');
+  }
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSlotDialog(); });
+</script>
 {% endblock %}
